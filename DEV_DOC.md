@@ -40,6 +40,23 @@ What the model writes is never trusted. An answer with a date or an illness that
 
 Changing a `.txt` file of `src/thinking/` makes the model read it again at the next start.
 
+## The help numbers
+
+They are in `src/answering/safety.hsy`. Checked on 30 December 2026; look again from time to time, since a wrong number does harm.
+
+| Number | Source |
+| --- | --- |
+| 112, European Union | [europa.eu](https://europa.eu/youreurope/citizens/travel/security-and-emergencies/emergency/index_en.htm) |
+| 911 and 988, United States | [samhsa.gov](https://www.samhsa.gov/mental-health/988/faqs) |
+| 911 and 988, Canada | [988.ca](https://988.ca/get-help/im-worried-about-someone-else) |
+| 999 and the domestic abuse lines, United Kingdom | [gov.uk](https://www.gov.uk/guidance/domestic-abuse-how-to-get-help) |
+| 116 123, United Kingdom and Ireland | [samaritans.org](https://www.samaritans.org/how-we-can-help/contact-samaritan/), [hse.ie](https://www2.hse.ie/mental-health/services-support/get-urgent-help/) |
+| 3114, France | [3114.fr](https://3114.fr/3114-qui-sommes-nous/) |
+| 3919, France | [arretonslesviolences.gouv.fr](https://arretonslesviolences.gouv.fr/besoin-d-aide/violences-au-sein-du-couple) |
+| 116 006, France | [service-public.gouv.fr](https://lannuaire.service-public.gouv.fr/centres-contact/R167) |
+| 1-800-799-7233, United States | [thehotline.org](https://www.thehotline.org/get-help/) |
+| Other countries | [findahelpline.com](https://findahelpline.com/) |
+
 ## Folders
 
 | Folder | Holds |
