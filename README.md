@@ -18,6 +18,8 @@ git clone https://github.com/Data-AI-tools/Matthew.git && cd Matthew && hsy run
 
 The page opens at http://127.0.0.1:4444/. Next time, `hsy run` in this folder is enough; `git pull` first gets the latest Matthew. He stops by himself a few seconds after you close his last tab.
 
+To run Matthew in containers, with his model and everything he needs, use [Cephas](https://github.com/Data-AI-tools/Cephas).
+
 ## Give him a model
 
 Matthew needs a local model to talk. The one Maria, Joseph, Paul and John use works for him too: [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf) (2.5 GB, Apache 2.0 licence). In the page: Options, “Choose a model”, then open the folder where it is. The model reads its instructions once, which is slow. After that, on the 4-core Linux machine used for testing, an answer took 10 to 25 seconds, and the notes that follow about as long; you can write your next message meanwhile.
@@ -37,7 +39,7 @@ Matthew needs a local model to talk. The one Maria, Joseph, Paul and John use wo
 
 The left side keeps your records and the people in them. A record opens on its summary; its moments are behind a button, and each one can be corrected or forgotten. When something is no longer true, Matthew says so and keeps the earlier moment, with the day it ended.
 
-Matthew is a program, not a therapist: he makes no diagnosis. When a message suggests that somebody is in danger, he stops and gives the numbers of people who can help. He can miss it, or be wrong: in an emergency, call.
+Matthew is a program, not a therapist: he makes no diagnosis. When a message suggests that somebody is in danger, he does not go into it, and asks you to turn to a professional. He can miss it: do not rely on him in an emergency.
 
 ## The JSON file
 

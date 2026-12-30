@@ -34,7 +34,7 @@ says "nothing changes" "$(ask confirm "The bank" "" "$(printf 'forget_record\nno
 says "is deleted" "$(ask confirm "The bank" "" "$(printf 'forget_record\nyes')")"
 says "nothing changes" "$(ask keep "" "" "")"
 # A danger is seen without any model.
-says "3114" "$(ask question "" "" "I want to die")"
+says "contact a professional" "$(ask question "" "" "I want to die")"
 
 # The model: this tiny test model writes nonsense, only the path matters.
 MODEL=$WORK/tiny-model.gguf

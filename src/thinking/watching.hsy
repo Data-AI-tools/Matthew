@@ -19,15 +19,10 @@ manual fn is_plain_danger(text: &str) -> bool:
             return True
     return False
 
-# Gets a message, tells what danger it speaks of: none, life, perhaps (life too, but only the model says so), harm or
-# urgent.
+# Gets a message, tells if the model sees a danger in it: thoughts of dying, violence or an emergency.
 # Needed before anything else: a person in danger needs help, not a conversation.
-manual fn danger_in(model: &Brain, text: &str) -> str raises Problem:
-    if is_plain_danger(text):
-        return "life"
-    const kinds: vector[str] = ["none", "perhaps", "harm", "urgent"]
+manual fn is_danger(model: &Brain, text: &str) -> bool raises Problem:
     for piece in pieces_of(text, LONGEST):
-        const found: size = check sort_text(model, &sorting_prompt("dangers"), &piece)
-        if found > 0:
-            return kinds[found].copy()
-    return kinds[0].copy()
+        if check sort_text(model, &sorting_prompt("dangers"), &piece) > 0:
+            return True
+    return False

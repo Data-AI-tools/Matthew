@@ -16,22 +16,21 @@ from thinking.mind import Mind
 from thinking.orders import Order, order_in
 from thinking.understanding import aim_of, note_meant
 from thinking.waking import wake
-from thinking.watching import danger_in, is_plain_danger
+from thinking.watching import is_danger, is_plain_danger
 
 # Gets a message typed by hand, answers it. A danger comes before anything else, then what is plainly an order.
 # Needed because people do not speak in commands.
 manual fn answer_message(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
     if is_plain_danger(&ask.value):
-        return check answer_danger("life", &ask.value)
+        return check answer_danger(&ask.value, True)
     const book: Book = check load_book()
     const order: Optional[Order] = order_in(&ask.value, &book)
     if order is not None and f" {order.action} " not in " note deepen ":
         return check answer_order(&order)
     if not check wake(mind) or mind.model is None:
         return without_model()
-    const danger: str = check danger_in(&mind.model, &ask.value)
-    if danger != "none":
-        return check answer_danger(&danger, &ask.value)
+    if check is_danger(&mind.model, &ask.value):
+        return check answer_danger(&ask.value, False)
     if order is not None:
         return check answer_deepen(&order.record, &mind.model) if order.action == "deepen" else check answer_remember(&order.value, &ask.record, &mind.model)
     return check answer_aim(ask, &book, check aim_of(&mind.model, &book, &ask.value), &mind.model)

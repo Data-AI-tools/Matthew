@@ -30,7 +30,7 @@ This finds words, not meanings: a question that shares no word with a moment doe
 
 ## What happens to a message
 
-1. Dangers come first: plain words are seen by the code, without any model, then the model sorts the rest (`dangers.txt`, `watching.hsy`). Matthew then answers with fixed words (`safety.hsy`), and notes nothing. A false alarm is better than a missed one; “It is not that” goes on.
+1. Dangers come first: plain words are seen by the code, without any model, then the model sorts the rest (`dangers.txt`, `watching.hsy`). Matthew then refuses to go into it, with fixed words that point to a professional (`safety.hsy`), notes nothing, and gives that message no more to the model. He gives no phone number, since one could be out of date. A false alarm is better than a missed one: when only the model saw a danger, “That's not what I meant” goes on.
 2. Plain orders are read by the code (`orders.hsy`).
 3. The model sorts what is left (`requests.txt`), then answers (`talks.txt`, `recalls.txt`, `overviews.txt`). The code gives what the question is about, one side after the other: left alone, the model always asks “what made you...”.
 4. The page then asks for the notes by itself (`then` in an answer): the model writes facts, people and a title (`notes.txt`), chooses the record among those there (`points.txt`), and says if an earlier moment is still true (`truths.txt`).
@@ -39,23 +39,6 @@ This finds words, not meanings: a question that shares no word with a moment doe
 What the model writes is never trusted. An answer with a date or an illness that it was not given is written again, then replaced (`is_sound`). A fact that comes from the message before, or that is already there, is not noted (`is_said_now`, `holds`). Somebody nobody spoke of is left out (`people_in`).
 
 Changing a `.txt` file of `src/thinking/` makes the model read it again at the next start.
-
-## The help numbers
-
-They are in `src/answering/safety.hsy`. Checked on 30 December 2026; look again from time to time, since a wrong number does harm.
-
-| Number | Source |
-| --- | --- |
-| 112, European Union | [europa.eu](https://europa.eu/youreurope/citizens/travel/security-and-emergencies/emergency/index_en.htm) |
-| 911 and 988, United States | [samhsa.gov](https://www.samhsa.gov/mental-health/988/faqs) |
-| 911 and 988, Canada | [988.ca](https://988.ca/get-help/im-worried-about-someone-else) |
-| 999 and the domestic abuse lines, United Kingdom | [gov.uk](https://www.gov.uk/guidance/domestic-abuse-how-to-get-help) |
-| 116 123, United Kingdom and Ireland | [samaritans.org](https://www.samaritans.org/how-we-can-help/contact-samaritan/), [hse.ie](https://www2.hse.ie/mental-health/services-support/get-urgent-help/) |
-| 3114, France | [3114.fr](https://3114.fr/3114-qui-sommes-nous/) |
-| 3919, France | [arretonslesviolences.gouv.fr](https://arretonslesviolences.gouv.fr/besoin-d-aide/violences-au-sein-du-couple) |
-| 116 006, France | [service-public.gouv.fr](https://lannuaire.service-public.gouv.fr/centres-contact/R167) |
-| 1-800-799-7233, United States | [thehotline.org](https://www.thehotline.org/get-help/) |
-| Other countries | [findahelpline.com](https://findahelpline.com/) |
 
 ## Folders
 

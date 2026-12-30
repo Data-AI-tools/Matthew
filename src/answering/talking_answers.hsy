@@ -1,5 +1,5 @@
 from answering.reply import Reply, Row
-from answering.safety import help_now
+from answering.safety import refuse_kindly
 from answering.writing import ask_for
 from common.problem import Problem
 from remembering.book import Book, record_position
@@ -46,12 +46,12 @@ manual fn answer_recall(words: &str, open: &str, model: &Brain) -> Reply raises 
     show_found(&mut reply, &found)
     return reply
 
-# Gets a danger and the message that speaks of it, says who can help, and remembers that it was said.
-# Needed so that the next answers take it into account; nothing of it goes to the records by itself.
-manual fn answer_danger(kind: &str, words: &str) -> Reply raises Problem:
+# Gets a message that speaks of a danger and whether its own words say so, refuses to go into it.
+# Needed so that a person turns to a person; nothing of it goes to the records.
+manual fn answer_danger(words: &str, sure: bool) -> Reply raises Problem:
     mut book: Book = check load_book()
-    const reply: Reply = help_now(kind, words)
-    keep_turn(&mut book, words, &f"{reply.title} {reply.note}", True)
+    const reply: Reply = refuse_kindly(words, sure)
+    keep_turn(&mut book, words, &f"{reply.title} {reply.said}", True)
     check save_book(&book)
     return reply
 
