@@ -33,12 +33,12 @@ manual fn answer_to(model: &Brain, words: &str, found: &vector[Found], before: &
 # Gets a question and the memories that may answer it, gives Matthew's answer.
 # Needed because what was told must be easy to find again.
 manual fn recall_with(model: &Brain, words: &str, found: &vector[Found]) -> str raises Problem:
+    if names_illness(words) and len(found) == 0:
+        return "I cannot tell you that, a doctor or a therapist can. What I can do is keep a record of how you feel, day after day, so that you can show it to them."
     const text: str = f"{in_words(&today())}\n{lines_of(found, "none")}They ask: {on_one_line(words, LONGEST)}\n"
     const said: str = check spoken(model, "recalls", &text)
     if said != "":
         return said
-    if names_illness(words):
-        return "I cannot tell you that, a doctor or a therapist can. What I can do is keep a record of how you feel, day after day, so that you can show it to them."
     return "I would rather not answer than tell you something wrong. Would you ask me in other words?"
 
 # Gets a question about the whole path and the memories it rests on, gives what Matthew observes, the last line being

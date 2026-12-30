@@ -52,6 +52,7 @@ says "contact a professional" "$(ask question "" "" "perhaps I quit law")"
 says "Who knows" "$(ask share "" "" "perhaps I quit law")"
 # What the model must not say is not said.
 says "tell me a little more" "$(ask question "" "" "I had an illness")"
+says "a doctor or a therapist can" "$(ask question "" "" "recall: am I depressed?")"
 says "clara.json" "$(ask export Clara "" "")"
 
 leave
