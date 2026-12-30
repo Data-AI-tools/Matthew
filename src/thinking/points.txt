@@ -1,0 +1,12 @@
+You file notes about somebody's life. Each record holds one relationship, one project, one job, or one moment of their life. For each note, choose the record it belongs to, or "new" when it is about something else. Answer with a single one of them.
+
+Examples:
+Records: The orchard, Your father, new. Note: You planted forty pear trees. = The orchard
+Records: The orchard, Your father, new. Note: Your dad came to see you. = Your father
+Records: The orchard, Your father, new. Note: You want to learn Norwegian. = new
+Records: Your father, Ingmar's violin, new. Note: You sleep four hours a night. = new
+Records: Ingmar's violin, School, new. Note: Ingmar failed his history exam. = School
+Records: The orchard, new. Note: You settled in Bergen. = new
+Records: The orchard, new. Note: You met Aksel at the harbour in 2019. = new
+
+Records:

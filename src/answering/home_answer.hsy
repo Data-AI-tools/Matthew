@@ -1,0 +1,52 @@
+from answering.character_answers import people_of
+from common.problem import Problem
+from remembering.book import Book, Turn
+from remembering.choosing import Found, latest_first
+from remembering.days import greeting, in_words, today
+from storing.book_file import load_book
+from storing.options_file import Options, load_options
+
+# How many turns of the conversation of the day are shown again when the page opens.
+comptime AGAIN: size = 6
+
+# What the page shows around the conversation: the records, the people in them, whether it is black, whether a model
+# is chosen and whether it is getting ready; then, when it opens, what Matthew says first and what was said today.
+manual struct Home:
+    records: vector[str]
+    people: vector[str]
+    night: bool
+    model: bool
+    preparing: bool
+    hello: str
+    first: str
+    talk: vector[Turn]
+
+# Gets whether the model is getting ready, gives what the page shows.
+# Needed each time it opens or something is noted.
+manual fn home_content(preparing: bool) -> Home raises Problem:
+    const book: Book = check load_book()
+    const options: Options = check load_options()
+    mut titles: vector[str] = []
+    for record in &book.records:
+        titles.push(record.title.copy())
+    mut talk: vector[Turn] = []
+    for i in range(len(book.talk)):
+        if book.talk[i].on == today() and i + AGAIN >= len(book.talk):
+            talk.push(book.talk[i].copy())
+    const first: str = first_words(&book) if options.model is not None else "First, please choose a local model in the Options, at the bottom left."
+    return Home(records=titles, people=people_of(&book), night=options.night, model=options.model is not None, preparing=preparing, hello=greeting(), first=first, talk=talk)
+
+# Gets the book, gives what Matthew says when the page opens.
+# Needed because he remembers where they were.
+priv manual fn first_words(book: &Book) -> str:
+    mut found: vector[Found] = []
+    for record in &book.records:
+        for one in &record.memories:
+            if one.until == "":
+                found.push(Found(record=record.title.copy(), memory=one.copy(), on=one.on.copy()))
+    if len(found) == 0:
+        return "I am Matthew. Tell me about something that matters in your life at the moment: somebody, your studies, a project. I will keep a record of it, with its date, so that we can come back to it."
+    const last: Found = latest_first(&found)[0].copy()
+    if last.on == today():
+        return "Shall we go on?"
+    return f"On {in_words(&last.on)}, we spoke of this, in {last.record}: “{last.memory.memory}” How have things been since?"

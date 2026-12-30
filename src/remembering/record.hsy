@@ -1,0 +1,14 @@
+from remembering.memory import Memory
+
+# Somebody in a record, and what is known of them there.
+manual struct Character:
+    name: str
+    known: vector[str] = []
+
+# A relationship, studies, a project, a moment of somebody's life: what it is about today, who is in it, and
+# what was told of it, the oldest first.
+manual struct Record:
+    title: str
+    summary: str = ""
+    characters: vector[Character] = []
+    memories: vector[Memory] = []

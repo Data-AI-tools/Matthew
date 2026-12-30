@@ -1,0 +1,55 @@
+from remembering.roots import roots_of
+from remembering.book import Book, record_position
+from remembering.memory import Memory
+from remembering.record import Record
+
+# A memory, its day, the record it is in, and how much it has to do with what is said.
+manual struct Found:
+    record: str
+    memory: Memory
+    on: str
+    points: i64 = 0
+
+# Gets the roots of what is said, a memory and the title of its record, gives how much they share.
+# Needed to bring back what matters; the memory itself counts more than the words it comes from.
+priv manual fn points_of(roots: &vector[str], memory: &Memory, title: &str) -> i64:
+    const inside: vector[str] = roots_of(&(memory.memory + " " + " ".join(&memory.people)))
+    const around: vector[str] = roots_of(&(memory.said + " " + title))
+    mut points: i64 = 0
+    for root in roots:
+        points += 2 if root in inside else 1 if root in around else 0
+    return points
+
+# Gets the book, what is said and a day, gives the memories told before it, or all without a day, that share
+# something with what is said, the closest first, then the latest. Needed because the model only has room for a few.
+manual fn closest(book: &Book, text: &str, before: &str) -> vector[Found]:
+    const roots: vector[str] = roots_of(text)
+    mut found: vector[Found] = []
+    for record in &book.records:
+        for one in &record.memories:
+            const points: i64 = points_of(&roots, one, &record.title)
+            if points > 0 and (before == "" or one.on < before):
+                found.push(Found(record=record.title.copy(), memory=one.copy(), on=one.on.copy(), points=points))
+    const latest: vector[Found] = latest_first(&found)
+    return sorted(&latest, by="points", reverse=True)
+
+# Gets memories, gives them from the latest to the oldest.
+# Needed because what is recent matters more.
+manual fn latest_first(found: &vector[Found]) -> vector[Found]:
+    return sorted(found, by="on", reverse=True)
+
+# Gets the book, a title and a sentence, tells if one memory of this record already says all of it.
+# Needed because the same fact comes back in other words.
+manual fn holds(book: &Book, title: &str, text: &str) -> bool:
+    const at: Optional[size] = record_position(book, title)
+    const roots: vector[str] = roots_of(text)
+    if at is None:
+        return False
+    for one in &book.records[at].memories:
+        const known: vector[str] = roots_of(&one.memory)
+        mut all: bool = one.until == ""
+        for root in &roots:
+            all = all and root in known
+        if all:
+            return True
+    return False

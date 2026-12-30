@@ -1,0 +1,81 @@
+from testing import equal, expect
+from remembering.book import Book, Turn
+from remembering.changing import correct_memory, forget_memory, move_last, rename_record
+from remembering.choosing import closest, holds
+from remembering.days import dated, in_words, today
+from remembering.filing import clean_title, file_memory
+from remembering.memory import Memory
+from remembering.talking import context_of, keep_turn, turn_before
+
+# Gives a book with two records.
+# Needed by the tests.
+managed fn sample() -> Book:
+    book = Book()
+    file_memory(book, "Work", Memory(memory="You work at a bank, for Paul.", on="2026-03-03", people=["Paul"], said="my manager is Paul"))
+    file_memory(book, "work", Memory(memory="You stopped working late.", on="2026-10-01"))
+    file_memory(book, "Clara", Memory(memory="Your sister Clara lives in Nantes.", on="2026-05-11", people=["Clara", "Your sister"]))
+    return book
+
+# Checks that memories go to their record, once, and tell who is in it.
+# Needed because the export and the left side rest on it.
+@test
+managed fn filing():
+    book = sample()
+    equal(len(book.records), 2)
+    equal(book.records[0].characters[0].name, "Paul")
+    equal(len(book.records[1].characters), 1)
+    equal(book.records[1].summary, "Your sister Clara lives in Nantes.")
+    file_memory(book, "Clara", Memory(memory="Your sister Clara lives in Nantes.", on="2026-06-01"))
+    equal(len(book.records[1].memories), 1)
+    equal(clean_title(" the bank, *again* "), "The bank again")
+    equal(clean_title("..."), "Other moments")
+
+# Checks what can be changed.
+# Needed because the person decides what Matthew keeps.
+@test
+managed fn changing():
+    book = sample()
+    correct_memory(book, "Clara", "Your sister Clara lives in Nantes.", "Your sister Clara lives in Lyon.")
+    move_last(book, "Family")
+    equal(book.records[1].title, "Family")
+    equal(len(book.records), 2)
+    rename_record(book, "Family", "work")
+    equal(len(book.records), 1)
+    equal(book.records[0].memories[1].memory, "Your sister Clara lives in Lyon.")
+    forget_memory(book, "Work", "Your sister Clara lives in Lyon.")
+    equal(len(book.records[0].memories), 2)
+    equal(book.records[0].summary, "You work at a bank, for Paul. You stopped working late.")
+
+# Checks which memories come back, and that the same fact is not kept twice.
+# Needed because the model only sees those.
+@test
+managed fn choosing():
+    book = sample()
+    found = closest(book, "I worked late again at the bank", "")
+    equal(len(found), 2)
+    equal(found[0].record, "Work")
+    equal(len(closest(book, "I worked late again", "2026-05-01")), 1)
+    equal(len(closest(book, "what do you think of it?", "")), 0)
+    expect(holds(book, "clara", "Clara lives in Nantes.") and not holds(book, "clara", "Clara lives in Lyon."))
+
+# Checks how days are written.
+# Needed because Matthew always says when.
+@test
+managed fn days():
+    equal(in_words("2026-03-03"), "3 March 2026")
+    equal(in_words("2026-13-03") + in_words("soon"), "2026-13-03soon")
+    equal(dated("You saw her today."), f"You saw her on {in_words(today())}.")
+
+# Checks when an answer looks at what came before it.
+# Needed because the model mixes up the subjects otherwise.
+@test
+managed fn talking():
+    book = Book()
+    keep_turn(book, "My sister had a baby", "A baby, then. Who told you?", False)
+    keep_turn(book, "she did", "She did. What now?", False)
+    const (before, asked): (str, str) = context_of(book, "she did")
+    equal(before + "/" + asked, "My sister had a baby/Who told you?")
+    expect(turn_before(book, "I left the bank this morning after a long talk") is None)
+    expect(turn_before(book, "nothing") is not None)
+    book.talk.push(Turn(on="2020-01-01", they="old", you="old?"))
+    expect(turn_before(book, "nothing") is None)

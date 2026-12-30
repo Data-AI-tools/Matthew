@@ -1,0 +1,49 @@
+# What the model is told, once: how to sort a text among a few words, or, without words, how to write.
+# `short` tells if it sorts as well when the text is only to be completed, which is faster.
+manual struct Prompt:
+    name: str
+    rules: str
+    words: vector[str] = []
+    short: bool = False
+
+# Gives the ways to sort: what a message asks for, in the order of `Aim`, the danger it speaks of, the record a note
+# goes to, whose words are the titles, and whether an earlier note is still true.
+# Needed because the model is surest when it only has to choose.
+manual fn sorting_prompt(name: &str) -> Prompt:
+    if name == "dangers":
+        return sorter(name, embed("dangers.txt"), "none life harm urgent")
+    if name == "points":
+        return sorter(name, embed("points.txt"), "new")
+    if name == "truths":
+        return sorter(name, embed("truths.txt"), "yes no")
+    return sorter("requests", embed("requests.txt"), "share recall overview correct help polite")
+
+# Gets a name, rules and words, gives the way to sort they make.
+# Needed by each of them.
+priv manual fn sorter(name: &str, owned rules: str, words: &str) -> Prompt:
+    return Prompt(name=name.copy(), rules=rules, words=words.split(), short=True)
+
+# Gives the ways to write: an answer, what is remembered, a look back, notes, a summary, and a note corrected.
+# Needed for all that Matthew says and keeps.
+manual fn writing_prompt(name: &str) -> Prompt:
+    if name == "recalls":
+        return Prompt(name=name.copy(), rules=embed("recalls.txt"))
+    if name == "overviews":
+        return Prompt(name=name.copy(), rules=embed("overviews.txt"))
+    if name == "notes":
+        return Prompt(name=name.copy(), rules=embed("notes.txt"))
+    if name == "summaries":
+        return Prompt(name=name.copy(), rules=embed("summaries.txt"))
+    if name == "corrections":
+        return Prompt(name=name.copy(), rules=embed("corrections.txt"))
+    return Prompt(name="talks", rules=embed("talks.txt"))
+
+# Gives everything the model is told, the soonest needed first.
+# Needed to make a model read it ahead.
+manual fn all_prompts() -> vector[Prompt]:
+    mut prompts: vector[Prompt] = [sorting_prompt("dangers"), sorting_prompt("requests"), writing_prompt("talks"), writing_prompt("notes")]
+    prompts.push(sorting_prompt("points"))
+    prompts.push(sorting_prompt("truths"))
+    for name in ["summaries", "recalls", "overviews", "corrections"]:
+        prompts.push(writing_prompt(&name))
+    return prompts

@@ -1,0 +1,4 @@
+# Where something noted is: the title of its record, and its words.
+manual struct Place:
+    record: str
+    memory: str

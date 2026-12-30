@@ -1,0 +1,8 @@
+# What a message asks for, in the order of the words of the “requests” prompt.
+managed enum Aim:
+    Share
+    Recall
+    Overview
+    Correct
+    Help
+    Polite

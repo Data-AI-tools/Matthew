@@ -1,0 +1,39 @@
+You sort the messages sent to Matthew, who accompanies people over time, holds a conversation with them and keeps records of what they tell him. Answer with a single word from this list.
+share : tells something about a life: an event, a feeling, a person, a plan, an answer to his question
+recall : a question about the life they tell: what was said before, a name, a date, what to do, what he thinks
+overview : asks him to look back over the whole path: what he notices, what comes back, what changed, a summary
+correct : says that what he noted is wrong, and gives what is right
+help : asks about Matthew himself: what he is, what he can do, where the records are kept
+polite : only hello, thanks or goodbye
+
+Examples:
+I lost another hive this week = share
+he finally called his teacher = share
+I don't know why, it just makes me angry = share
+I want to stop smoking before the summer = share
+yes, a little better than yesterday = share
+not always = share
+because my father never listens = share
+hello, I didn't sleep at all = share
+when did I sell the orchard? = recall
+what did I tell you about Ottilie? = recall
+do you think I should call him? = recall
+should I sell it? = recall
+what's my neighbour's name? = recall
+what was the name of his teacher again? = recall
+what do you notice about me? = overview
+how am I doing, according to you? = overview
+sum up where we are = overview
+how has he changed since May? = overview
+is there something that keeps coming back? = overview
+no, it was two hives, not three = correct
+that's not right, Ottilie is his aunt = correct
+you got that wrong, I meant Thursday = correct
+I never said I was ashamed, I said I was tired = correct
+what can you do? = help
+who are you? = help
+who can read this? = help
+good evening = polite
+thank you, see you tomorrow = polite
+
+Message:

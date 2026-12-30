@@ -1,0 +1,28 @@
+import json
+from json import JsonError
+from common.problem import Problem
+from exporting.exporting import Records
+from remembering.filing import clean_title
+from remembering.record import Record
+
+# The longest memory a file can hold, in characters.
+comptime LONGEST: size = 1000
+
+# Gets the text of a file, gives the records it describes.
+# Needed because a file can come from anywhere: one that is not whole is refused before anything changes.
+manual fn records_in(text: &str) -> vector[Record] raises Problem:
+    mut given: vector[Record] = []
+    try:
+        given = (check json.parse[Records](text)).records.copy()
+    except JsonError as e:
+        raise Problem(message=f"I cannot read this file: {e.reason}. I know the files that I export.")
+    if len(given) == 0:
+        raise Problem(message="This file holds no record.")
+    for i in range(len(given)):
+        if given[i].title.strip() == "" or len(given[i].memories) == 0:
+            raise Problem(message="A record in this file has no title, or holds nothing.")
+        given[i].title = clean_title(&given[i].title)
+        for one in &given[i].memories:
+            if one.memory.strip() == "" or len(one.memory) > LONGEST:
+                raise Problem(message=f"A moment of “{given[i].title}” is empty in this file, or far too long.")
+    return given

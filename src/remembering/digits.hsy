@@ -1,0 +1,20 @@
+# Gets a text, tells if it holds one or two digits and nothing else.
+# Needed because a file can come from anywhere.
+manual fn is_number(text: &str) -> bool:
+    for b in text.bytes():
+        if b < 48 or b > 57:
+            return False
+    return byte_len(text) == 1 or byte_len(text) == 2
+
+# Gets digits, gives their number.
+# Needed to read a day back.
+manual fn number_in(digits: &str) -> size:
+    mut number: size = 0
+    for b in digits.bytes():
+        number = number * 10 + size(b - 48)
+    return number
+
+# Gets a number, gives it with two digits.
+# Needed so that days sort as texts do.
+manual fn two_digits(number: i64) -> str:
+    return f"0{number}" if number < 10 else f"{number}"

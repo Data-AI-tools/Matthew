@@ -1,0 +1,27 @@
+from common.problem import Problem
+from remembering.book import Book, record_position
+from thinking.brain import Brain
+from thinking.noting import Note
+from thinking.prompt import Prompt, sorting_prompt
+from thinking.sorting import sort_text
+
+# The most records to choose among, the latest ones.
+comptime CHOICES: size = 12
+
+# Gets the book, a note and the record looked at, if any, gives the title of the record it goes to.
+# Needed because the model gives the same thing several titles: it is surer when it chooses among them.
+manual fn title_for(model: &Brain, book: &Book, note: &Note, open: &str) -> str raises Problem:
+    if record_position(book, &note.title) is not None or len(book.records) == 0:
+        return note.title.copy()
+    mut titles: vector[str] = []
+    if record_position(book, open) is not None:
+        titles.push(open.copy())
+    for back in range(len(book.records)):
+        const title: str = book.records[len(book.records) - 1 - back].title.copy()
+        if title.lower() != open.lower() and len(titles) < CHOICES:
+            titles.push(title)
+    titles.push("new")
+    mut prompt: Prompt = sorting_prompt("points")
+    prompt.words = titles.copy()
+    const at: size = check sort_text(model, &prompt, &f"{", ".join(&titles)}. Note: {note.memory.memory}")
+    return note.title.copy() if at + 1 == len(titles) else titles[at].copy()

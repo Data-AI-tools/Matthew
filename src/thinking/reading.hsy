@@ -1,0 +1,65 @@
+from common.words import capital, first_among, words_of
+from remembering.days import MONTHS
+
+# What Matthew never says by himself: he does not make diagnoses.
+comptime ILLNESSES: str = " depression depressed depressive bipolar disorder burnout schizophrenia psychosis psychotic autism autistic adhd ptsd ocd narcissist narcissistic neurosis anorexia bulimia diagnosis "
+
+# Gets what the model wrote, gives what its numbered lines say, without the numbers.
+# Needed for what comes as a list.
+manual fn numbered(text: &str) -> vector[str]:
+    mut found: vector[str] = []
+    for line in text.replace("*", "").split("\n"):
+        const plain: str = line.strip()
+        const start: str = plain.split(" ")[0]
+        if len(start) == 2 and start.ends_with(".") and start >= "1." and start <= "9.":
+            const said: str = tidy(&plain.byte_slice(2, byte_len(plain)))
+            if said != "":
+                found.push(said)
+    return found
+
+# Gets a text of the model, gives it in one line, with the punctuation Matthew uses.
+# Needed because models love long dashes.
+manual fn tidy(text: &str) -> str:
+    return capital(&" ".join(&text.replace(" — ", ", ").replace("—", ", ").replace("*", "").split()))
+
+# Gets a text and a number, gives as many of its sentences, without one cut on the way.
+# Needed because the model is best when it stops early.
+manual fn first_sentences(text: &str, most: size) -> str:
+    mut kept: vector[str] = []
+    mut whole: str = ""
+    mut count: size = 0
+    for word in text.split():
+        kept.push(word.copy())
+        if count < most and (word.ends_with(".") or word.ends_with("!") or word.ends_with("?") or word.ends_with(".”") or word.ends_with(".\"")):
+            count += 1
+            whole = " ".join(&kept)
+    return whole if whole != "" else " ".join(&kept)
+
+# Gets a text and what was said before, gives the text without the sentences that were already said.
+# Needed because the model repeats its last answer after a short message.
+manual fn without_repeats(text: &str, before: &str) -> str:
+    mut kept: vector[str] = []
+    for sentence in text.replace("? ", "?\n").replace(". ", ".\n").split("\n"):
+        if sentence.strip() != "" and sentence.strip() not in before:
+            kept.push(sentence.strip())
+    return " ".join(&kept)
+
+# Gets a text, tells if it names an illness of the mind.
+# Needed because Matthew never does it first.
+manual fn names_illness(text: &str) -> bool:
+    return first_among(text, &ILLNESSES) != ""
+
+# Gets what the model wrote and all that it was given, tells if it can be said: no day that nobody gave, no illness
+# that nobody named, nobody from Matthew's own examples. Needed because what he remembers must be true.
+manual fn is_sound(text: &str, given: &str) -> bool:
+    for name in ["Ingmar", "Ottilie", "Aksel", "orchard", "hive", "choir"]:
+        if name in text and name not in given:
+            return False
+    for word in words_of(text):
+        if names_illness(&word) and word[:4] not in given.lower():
+            return False
+    const words: vector[str] = text.replace(",", " ").replace(".", " ").replace("?", " ").replace(")", " ").replace("(", " ").split()
+    for i in range(1, len(words)):
+        if f" {words[i]} " in f" {MONTHS} " and words[i - 1] >= "1" and words[i - 1] < ":" and f" {words[i - 1]} {words[i]}" not in given and f"\n{words[i - 1]} {words[i]}" not in given:
+            return False
+    return True

@@ -1,0 +1,58 @@
+from ai import llm
+from ai.llm import LlmError, Message, Model, Role
+from thinking.prompt import Prompt
+
+# Gets a way of sorting, gives what the model reads before and after the text to sort.
+# Needed to read what never changes only once.
+manual fn halves_of(model: &Model, prompt: &Prompt) -> (str, str) raises LlmError:
+    if completes(model, prompt):
+        return (prompt.rules.copy(), " =")
+    mut messages: vector[Message] = []
+    messages.push(Message(role=Role.User, text=prompt.rules + "@@@"))
+    const whole: str = check llm.chat_text(model, &messages)
+    const at: size = byte_len(whole.split("@@@")[0])
+    mut after: str = whole.byte_slice(at + 3, byte_len(whole))
+    if thinks(model):
+        after += "<think>\n\n</think>\n\n"
+    return (whole.byte_slice(0, at), after)
+
+# Tells if the text is written as something to complete rather than as a conversation.
+# Needed because Qwen 3 then reads half as much and sorts signs as well; others do worse.
+manual fn completes(model: &Model, prompt: &Prompt) -> bool:
+    return prompt.short and thinks(model)
+
+# Tells if the model is one that thinks before it answers.
+# Needed because such a model must be told that it has already thought.
+priv manual fn thinks(model: &Model) -> bool:
+    return llm.count_tokens(model, "<think>") == llm.count_tokens(model, "") + 1
+
+# The longest text the model is given at once from what somebody typed, in characters, and the longest memory.
+comptime LONGEST: size = 900
+comptime SHORTEST: size = 200
+
+# Gets a text, gives it without what a model takes for its own marks.
+# Needed because what somebody types is never trusted.
+manual fn unmarked(text: &str) -> str:
+    return text.replace("<|", " ")
+
+# Gets what somebody typed and the most characters to keep, gives it on one line.
+# Needed because a line more would look like something Matthew knows.
+manual fn on_one_line(text: &str, most: size) -> str:
+    const line: str = " ".join(&unmarked(text).split())
+    return line[:most] if len(line) > most else line
+
+# Gets a text and the most characters of a piece, gives the text in pieces that end with a sentence when they can.
+# Needed because somebody can write a whole page, and nothing of it must be lost.
+manual fn pieces_of(text: &str, most: size) -> vector[str]:
+    mut pieces: vector[str] = []
+    mut piece: str = ""
+    for word in unmarked(text).split():
+        const full: bool = len(piece) + len(word) + 1 > most
+        const ended: bool = len(piece) * 3 > most * 2 and (piece.ends_with(".") or piece.ends_with("!") or piece.ends_with("?"))
+        if piece != "" and (full or ended):
+            pieces.push(piece.copy())
+            piece = ""
+        piece = word.copy() if piece == "" else f"{piece} {word}"
+    if piece != "":
+        pieces.push(piece)
+    return pieces

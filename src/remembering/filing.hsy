@@ -1,0 +1,75 @@
+from common.words import capital, is_named
+from remembering.book import Book, record_position
+from remembering.memory import Memory
+from remembering.place import Place
+from remembering.record import Character, Record
+
+# Gets the book, a title and a memory, puts the memory in the record with this title, made if there is none.
+# Needed for everything Matthew keeps; the same words are never kept twice.
+manual fn file_memory(book: &mut Book, title: &str, memory: &Memory):
+    if record_position(book, title) is None:
+        book.records.push(Record(title=clean_title(title)))
+    const found: Optional[size] = record_position(book, &clean_title(title))
+    const at: size = found if found is not None else len(book.records) - 1
+    for one in &book.records[at].memories:
+        if one.memory == memory.memory and one.until == "":
+            return
+    book.records[at].memories.push(memory.copy())
+    book.last.push(Place(record=book.records[at].title.copy(), memory=memory.memory.copy()))
+    refresh(&mut book.records[at])
+
+# Gets a record, works out who is in it and what is known of them, and its summary while it is short or has none.
+# Needed after each change of its memories.
+manual fn refresh(record: &mut Record):
+    mut characters: vector[Character] = []
+    for one in &record.memories:
+        for given in &one.people:
+            const name: str = real_name(record, given)
+            mut here: bool = False
+            for known in &characters:
+                here = here or known.name.lower() == name.lower()
+            if not here and name.strip() != "":
+                characters.push(Character(name=name.copy(), known=known_of(record, &name, given)))
+    record.characters = characters
+    if len(record.memories) < 3 or record.summary == "":
+        record.summary = latest_words(record)
+
+# Gets a record and somebody in it, such as “Your sister”, gives their name when a memory says “your sister Clara”.
+# Needed so that nobody is two people.
+priv manual fn real_name(record: &Record, given: &str) -> str:
+    for one in &record.memories:
+        for name in &one.people:
+            if name.lower() != given.lower() and f"{given.lower()} {name.lower()}" in one.memory.lower():
+                return name.copy()
+    return given.copy()
+
+# Gets a record and a name, with how it was first given, gives what is known of this person there, and still true.
+# Needed to say what each one is in the story.
+priv manual fn known_of(record: &Record, name: &str, given: &str) -> vector[str]:
+    mut known: vector[str] = []
+    for one in &record.memories:
+        mut about: bool = is_named(&one.memory, name) or is_named(&one.memory, given)
+        for other in &one.people:
+            about = about or other.lower() == name.lower()
+        if about and one.until == "":
+            known.push(one.memory.copy())
+    return known
+
+# Gets a record, gives its two latest memories still true, one after the other.
+# Needed as a summary that never says more than what is kept.
+priv manual fn latest_words(record: &Record) -> str:
+    mut words: vector[str] = []
+    for back in range(len(record.memories)):
+        const one: Memory = record.memories[len(record.memories) - 1 - back].copy()
+        if one.until == "" and len(words) < 2:
+            words.insert(0, one.memory.copy())
+    return " ".join(&words)
+
+# Gets a title, gives it on one line, without what would break a list of titles.
+# Needed because the model chooses among them, between commas.
+manual fn clean_title(title: &str) -> str:
+    mut plain: str = title.copy()
+    for mark in [",", ".", "|", ":", ";", "*", "\"", "“", "”"]:
+        plain = plain.replace(&mark, " ")
+    plain = " ".join(&plain.split())
+    return capital(&(plain[:60] if len(plain) > 60 else plain)) if plain != "" else "Other moments"

@@ -1,0 +1,26 @@
+from answering.ask import Ask, Choice
+from exporting.handed_file import HandedFile
+
+# One line of an answer: a name if it has one, what it says, and what can be done about it.
+manual struct Row:
+    text: str
+    name: str = ""
+    choices: vector[Choice] = []
+
+# An answer: a title, what Matthew says, lines, what he ends with, a remark, what can be done next, the words of a button and the lines it
+# shows, what the next words typed answer, if anything, what Matthew goes on with by himself, the record it is about,
+# whether it is only a note beside the conversation, and the files to hand over.
+manual struct Reply:
+    title: str = ""
+    said: str = ""
+    rows: vector[Row] = []
+    last: str = ""
+    note: str = ""
+    choices: vector[Choice] = []
+    more: str = ""
+    under: vector[Row] = []
+    following: Optional[Ask] = None
+    then: Optional[Ask] = None
+    record: str = ""
+    aside: bool = False
+    files: vector[HandedFile] = []

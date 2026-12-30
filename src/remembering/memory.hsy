@@ -1,0 +1,8 @@
+# Something the person told Matthew: in his words, on which day, until which day it was true (empty while it is),
+# the people in it, and the words it comes from. Days are written `2026-12-29`.
+manual struct Memory:
+    memory: str
+    on: str = ""
+    until: str = ""
+    people: vector[str] = []
+    said: str = ""

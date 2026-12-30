@@ -1,0 +1,36 @@
+# Gets a text, gives its words in lower case, without what surrounds them; “Lyra's” becomes “lyra”.
+# Needed to compare them, however they are typed.
+manual fn words_of(text: &str) -> vector[str]:
+    mut plain: str = text.lower().replace("’", "'").replace("'s ", " ").replace("s' ", "s ")
+    for mark in [",", ";", ":", "!", "?", "(", ")", "“", "”", "\"", "#", "&", ".", "\n"]:
+        plain = plain.replace(&mark, " ")
+    return plain.split()
+
+# Gets a text and words between spaces, gives the first word of the text that is one of them, or nothing.
+# Needed to answer at once, without the model.
+manual fn first_among(text: &str, known: &str) -> str:
+    for word in words_of(text):
+        if f" {word} " in known:
+            return word.copy()
+    return ""
+
+# Gets a text and a name, tells if the name is in it as whole words.
+# Needed because “Al” is not in “also”.
+manual fn is_named(text: &str, name: &str) -> bool:
+    const wanted: str = " ".join(&words_of(name))
+    return wanted != "" and f" {wanted} " in f" {" ".join(&words_of(text))} "
+
+# Gets a text, gives it with a capital at the start.
+# Needed because people and models forget it.
+manual fn capital(text: &str) -> str:
+    return text[:1].upper() + text[1:]
+
+# Gets a text, gives it with a small letter at the start and no full stop at the end.
+# Needed to put a sentence inside another one.
+manual fn inside(text: &str) -> str:
+    mut plain: str = text.strip()
+    while plain.ends_with(".") or plain.ends_with("!") or plain.ends_with("?"):
+        plain = plain.byte_slice(0, byte_len(plain) - 1).strip()
+    if plain.starts_with("I ") or plain.starts_with("I'"):
+        return plain
+    return plain[:1].lower() + plain[1:]

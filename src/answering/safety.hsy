@@ -1,0 +1,24 @@
+from answering.reply import Reply, Row
+from answering.writing import menu_line
+
+# Whom to call, by danger.
+comptime NOW: str = "I am a program, and this deserves a person. If you, or the person you speak of, are in danger right now, please call the emergency services: 112 in Europe, 911 in the United States and Canada, 999 in the United Kingdom."
+comptime LISTENING: str = "3114 in France, 988 in the United States and Canada, 116 123 in the United Kingdom and Ireland. They also help those who worry about somebody."
+comptime VIOLENCE: str = "3919 in France, 1-800-799-7233 in the United States, 0808 2000 247 in the United Kingdom."
+
+# Gets the danger a message speaks of and the message, says who can help now.
+# Needed because a program must not stand in the way of help; if it misread, one click goes on.
+manual fn help_now(kind: &str, words: &str) -> Reply:
+    mut reply: Reply = Reply(title="I would like us to stop here for a moment. What you say matters more than my records.", said=NOW.copy())
+    if kind == "harm":
+        reply.rows.push(Row(name="Violence at home, at any hour", text=VIOLENCE.copy()))
+        reply.note = "Are you somewhere safe at this moment?"
+    else:
+        reply.rows.push(Row(name="Somebody to talk to, at any hour", text=LISTENING.copy()))
+        reply.note = "Please call first. I will still be here afterwards." if kind == "urgent" else "Is there somebody who can be with you now?"
+    if kind == "perhaps":
+        reply.title = "I would rather ask you plainly, because it matters more than my records: are you, or the person you speak of, thinking of dying?"
+    reply.rows.push(Row(name="In another country", text="findahelpline.com"))
+    reply.choices.push(menu_line("share", "It is not that, let us go on", words))
+    reply.choices[0].question = "It is not that, let us go on"
+    return reply

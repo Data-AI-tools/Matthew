@@ -1,0 +1,78 @@
+from common.problem import Problem
+from remembering.choosing import Found
+from remembering.days import in_words, today
+from thinking.brain import Brain
+from thinking.prompt import writing_prompt
+from thinking.reading import first_sentences, is_sound, names_illness, numbered, tidy, without_repeats
+from thinking.wording import LONGEST, SHORTEST, on_one_line
+from thinking.writing_out import write_out
+from remembering.book import Turn
+
+# The most pieces of words an answer takes, and a look back; how freely they are written, then once more if needed.
+comptime SHORT: size = 110
+comptime LONG: size = 200
+comptime CALM: f32 = 0.5
+comptime CALMER: f32 = 0.2
+# What the question is about, one after the other: left alone, the model always asks what made them do it.
+comptime SIDES: str = "what it changes for them|what they expect now|how they lived that moment|what happened next|who knows about it|what they would like now"
+
+# Gets what somebody says, the memories that may matter, the turn before if there is one, and how many turns there
+# were, gives Matthew's answer. Needed for the conversation itself.
+manual fn answer_to(model: &Brain, words: &str, found: &vector[Found], before: &Optional[Turn], turns: size) -> str raises Problem:
+    mut side: str = SIDES.split("|")[turns % 6].copy()
+    mut talk: str = ""
+    if before is not None:
+        talk = f"They said: {on_one_line(&before.they, SHORTEST)}\nYou said: {on_one_line(&before.you, LONGEST)}\n"
+        if len(words.split()) < 4:
+            side = "what they would rather talk about"
+        if before.alarm:
+            side = "whether they are safe now, and who is with them"
+    const text: str = f"{in_words(&today())}\n{lines_of(found, "")}{talk}They say: {on_one_line(words, LONGEST)}\nAsk about: {side}\n"
+    const answer: str = check spoken(model, "talks", &text)
+    const said: str = without_repeats(&answer, &before.you) if before is not None else answer.copy()
+    return said if said != "" else "I am listening. Would you tell me a little more about it?"
+
+# Gets a question and the memories that may answer it, gives Matthew's answer.
+# Needed because what was told must be easy to find again.
+manual fn recall_with(model: &Brain, words: &str, found: &vector[Found]) -> str raises Problem:
+    const text: str = f"{in_words(&today())}\n{lines_of(found, "none")}They ask: {on_one_line(words, LONGEST)}\n"
+    const said: str = check spoken(model, "recalls", &text)
+    if said != "":
+        return said
+    if names_illness(words):
+        return "I cannot tell you that, a doctor or a therapist can. What I can do is keep a record of how you feel, day after day, so that you can show it to them."
+    return "I would rather not answer than tell you something wrong. Would you ask me in other words?"
+
+# Gets a question about the whole path and the memories it rests on, gives what Matthew observes, the last line being
+# a question. Needed because some things only show over time.
+manual fn look_back(model: &Brain, words: &str, found: &vector[Found]) -> vector[str] raises Problem:
+    const text: str = f"{in_words(&today())}\n{lines_of(found, "none")}They ask: {on_one_line(words, LONGEST)}\n"
+    for freedom in [CALM, CALMER]:
+        const written: str = "1." + check write_out(model, &writing_prompt("overviews"), &text, "1.", LONG, freedom)
+        mut lines: vector[str] = numbered(&written.split("Question:")[0])
+        if len(lines) > 0 and is_sound(&written, &text):
+            const parts: vector[str] = written.split("Question:")
+            lines.push(first_sentences(&tidy(&parts[1]), 1) if len(parts) > 1 else "")
+            return lines
+    raise Problem(message="I could not put it into words faithfully. Would you ask me about one record at a time?")
+
+# Gets the name of instructions and a text, gives what the model answers, or nothing when it cannot be trusted or, in
+# the conversation, when it asks nothing.
+# Needed because a wrong memory is worse than none.
+priv manual fn spoken(model: &Brain, name: &str, text: &str) -> str raises Problem:
+    for freedom in [CALM, CALMER]:
+        const said: str = first_sentences(&tidy(&check write_out(model, &writing_prompt(name), text, "You:", SHORT, freedom)), 4)
+        if said != "" and is_sound(&said, text) and (name != "talks" or said.ends_with("?")):
+            return said
+    return ""
+
+# Gets memories and what to write when there is none, gives them as the model reads them, with their days.
+# Needed so that it can say when each one was told.
+priv manual fn lines_of(found: &vector[Found], none: &str) -> str:
+    if len(found) == 0:
+        return f"Records: {none}\n" if none != "" else ""
+    mut text: str = "Records:\n"
+    for one in found:
+        const ended: str = f" (until {in_words(&one.memory.until)})" if one.memory.until != "" else ""
+        text += f"- {in_words(&one.on)}: {on_one_line(&one.memory.memory, SHORTEST)}{ended}\n"
+    return text

@@ -1,0 +1,31 @@
+from answering.ask import Ask, Choice
+from answering.reply import Reply
+
+# Gets a title, gives an answer with nothing else yet.
+# Needed as the start of many answers.
+manual fn reply_with(owned title: str) -> Reply:
+    return Reply(title=title)
+
+# Gets an action, a record and a value, gives what the page asks for it.
+# Needed for what Matthew goes on with by himself.
+manual fn ask_for(action: &str, record: &str, value: &str) -> Ask:
+    return Ask(action=action.copy(), record=record.copy(), memory="", value=value.copy())
+
+# Gets an action, the words of a button, its question, a record and a memory, gives the button.
+# Needed because each answer leads to the next step.
+manual fn choice(action: &str, owned label: str, owned question: str, record: &str, memory: &str) -> Choice:
+    return Choice(label=label, question=question, ask=Ask(action=action.copy(), record=record.copy(), memory=memory.copy(), value=""))
+
+# Gets an action, the words of a line of the menu and a value, gives the line.
+# Needed for the options, which are about no record.
+manual fn menu_line(action: &str, owned label: str, value: &str) -> Choice:
+    return Choice(label=label, question="", ask=ask_for(action, "", value))
+
+# Gets a question, its remark, an action, the words that agree to it and a record, asks for a yes.
+# Needed before anything is lost; a yes can be clicked or typed.
+manual fn ask_first(owned title: str, owned note: str, action: &str, yes: &str, record: &str) -> Reply:
+    mut reply: Reply = Reply(title=title, note=note)
+    reply.choices.push(choice(action, yes.copy(), yes.copy(), record, ""))
+    reply.choices.push(choice("keep", "No", "No", record, ""))
+    reply.following = ask_for("confirm", record, action)
+    return reply

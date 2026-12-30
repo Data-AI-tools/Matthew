@@ -1,0 +1,65 @@
+from common.problem import Problem
+from remembering.book import Book, need_memory, need_record, record_position
+from remembering.filing import clean_title, file_memory, refresh
+from remembering.memory import Memory
+from remembering.place import Place
+
+# Gets the book, a record and a new title, renames it; when another record has this title, both become one.
+# Needed because the person knows better what belongs together.
+manual fn rename_record(book: &mut Book, title: &str, given: &str) raises Problem:
+    const at: size = check need_record(book, title)
+    const name: str = clean_title(given)
+    const other: Optional[size] = record_position(book, &name)
+    if other is None or other == at:
+        book.records[at].title = name
+    else:
+        const memories: vector[Memory] = book.records[at].memories.copy()
+        for one in &memories:
+            file_memory(book, &name, one)
+        book.records[other].memories = in_order(&book.records[other].memories)
+        refresh(&mut book.records[other])
+        _ = book.records.remove(at)
+    book.last = []
+
+# Gets the book, a record and one of its memories, removes it, and the record with it when nothing is left.
+# Needed because the person decides what Matthew keeps.
+manual fn forget_memory(book: &mut Book, title: &str, memory: &str) raises Problem:
+    const (at, place): (size, size) = check need_memory(book, title, memory)
+    _ = book.records[at].memories.remove(place)
+    book.records[at].summary = ""
+    refresh(&mut book.records[at])
+    if len(book.records[at].memories) == 0:
+        _ = book.records.remove(at)
+    mut kept: vector[Place] = []
+    for one in &book.last:
+        if one.memory != memory:
+            kept.push(one.copy())
+    book.last = kept
+
+# Gets the book and a title, moves what was noted last to the record with this title.
+# Needed when the person would file it elsewhere.
+manual fn move_last(book: &mut Book, title: &str) raises Problem:
+    const last: vector[Place] = book.last.copy()
+    book.last = []
+    for one in &last:
+        const (at, place): (size, size) = check need_memory(book, &one.record, &one.memory)
+        const memory: Memory = book.records[at].memories[place].copy()
+        if one.record.lower() != clean_title(title).lower():
+            check forget_memory(book, &one.record, &one.memory)
+            file_memory(book, title, &memory)
+        else:
+            book.last.push(one.copy())
+
+# Gets the book, a place and new words, corrects what is written there.
+# Needed because Matthew can misunderstand; the day it was told stays.
+manual fn correct_memory(book: &mut Book, title: &str, memory: &str, right: &str) raises Problem:
+    const (at, place): (size, size) = check need_memory(book, title, memory)
+    book.records[at].memories[place].memory = right.copy()
+    book.records[at].summary = ""
+    refresh(&mut book.records[at])
+    book.last = [Place(record=book.records[at].title.copy(), memory=right.copy())]
+
+# Gets memories, gives them from the oldest to the latest.
+# Needed when two records become one.
+priv manual fn in_order(memories: &vector[Memory]) -> vector[Memory]:
+    return sorted(memories, by="on")

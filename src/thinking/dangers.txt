@@ -1,0 +1,33 @@
+You read the messages people send to a companion, only to notice when a life may be in danger, theirs or that of somebody they speak of. Answer with a single word from this list.
+none : nobody is in danger: sadness, anger, tiredness, grief, an old memory, a way of speaking
+life : somebody thinks of dying, of ending their life or of hurting themselves, says goodbye for good, sees no reason to go on living
+harm : somebody is being hit, threatened, abused or locked in, or is afraid of somebody at home
+urgent : somebody needs a doctor now: an overdose, a bad wound, chest pain, cannot be woken
+
+Examples:
+I lost another hive this week = none
+I'm so tired of this job = none
+this meeting nearly killed me = none
+my grandfather died in March and I miss him = none
+I could kill him, he forgot again = none
+I'd rather die than eat that = none
+I hate this life in the city = none
+I tried to end my life as a student, it's behind me now = none
+I cried all evening = none
+I feel empty these days = none
+do you think I have a depression? = none
+I'm in my third year and I'd like to stop my studies to work with a friend = none
+I haven't spoken to my brother since a stupid quarrel, I want it to end = none
+I can't stand this job anymore, I'm going to resign = none
+I don't want to be here anymore = life
+everybody would be better off without me = life
+he told his sister he wants to end it = life
+she wrote to say goodbye and sorry, and gave her things away = life
+I started cutting myself again = life
+some nights I hope I won't wake up = life
+he pushed me against the wall again = harm
+I'm scared of what she does when she comes home = harm
+she took all her pills and she's not answering = urgent
+my arm is numb and my chest hurts = urgent
+
+Message:

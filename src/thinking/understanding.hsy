@@ -1,0 +1,48 @@
+from common.problem import Problem
+from common.words import first_among
+from remembering.book import Book
+from remembering.roots import roots_of
+from remembering.place import Place
+from remembering.talking import turn_before
+from thinking.aim import Aim
+from thinking.brain import Brain
+from thinking.prompt import sorting_prompt
+from thinking.sorting import sort_text
+from thinking.wording import SHORTEST, on_one_line
+
+# Gets a message and the book, gives what the message asks for.
+# Needed because the same words mean something else after a question of Matthew, or after a note.
+manual fn aim_of(model: &Brain, book: &Book, text: &str) -> Aim raises Problem:
+    const asks: bool = "?" in text
+    if len(text) > SHORTEST and not asks:
+        return Aim.Share
+    const aims: vector[Aim] = [Aim.Share, Aim.Recall, Aim.Overview, Aim.Correct, Aim.Help, Aim.Polite]
+    const aim: Aim = aims[check sort_text(model, &sorting_prompt("requests"), &on_one_line(text, SHORTEST * 2))]
+    if aim == Aim.Correct and len(book.last) == 0:
+        return Aim.Share
+    if aim == Aim.Help and first_among(text, " you your matthew work works help program app ") == "":
+        return Aim.Recall if asks else Aim.Share
+    if aim == Aim.Polite and is_answer(book, text):
+        return Aim.Share
+    return aim
+
+# Gets the book and a message, tells if it answers the question Matthew just asked.
+# Needed because “fine” or “no” is an answer then, not a politeness.
+priv manual fn is_answer(book: &Book, text: &str) -> bool:
+    const before: bool = turn_before(book, text) is not None and book.talk[len(book.talk) - 1].you.ends_with("?")
+    return before and first_among(text, " thanks thank bye goodbye hello hi night morning evening tomorrow later ") == ""
+
+# Gets the book, which has notes just made, and what is said of them, gives the one meant.
+# Needed because a message can leave several notes; the last one is the likeliest otherwise.
+manual fn note_meant(book: &Book, text: &str) -> Place:
+    const roots: vector[str] = roots_of(text)
+    mut best: size = len(book.last) - 1
+    mut most: size = 0
+    for i in range(len(book.last)):
+        mut shared: size = 0
+        for root in roots_of(&book.last[i].memory):
+            shared += 1 if root in roots else 0
+        if shared > most:
+            most = shared
+            best = i
+    return book.last[best].copy()

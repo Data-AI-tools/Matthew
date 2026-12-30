@@ -1,0 +1,43 @@
+from common.words import first_among, words_of
+from remembering.book import Book, Turn
+from remembering.days import today
+
+# Gets the book, what was said on both sides and whether a life seemed in danger, adds it to the conversation.
+# Needed because the next answer follows from it, today or in a month.
+manual fn keep_turn(book: &mut Book, they: &str, you: &str, alarm: bool):
+    book.talk.push(Turn(on=today(), they=they.copy(), you=you.copy(), alarm=alarm))
+
+# Gets a message, tells if it only makes sense after what came before it: it is short, or speaks of “she” or “it”.
+# Needed because the model mixes up the subjects when it is given what it does not need.
+manual fn leans_back(words: &str) -> bool:
+    return len(words_of(words)) < 7 or first_among(words, " she he they her him them his their hers theirs it ") != ""
+
+# Gets the book and what somebody says now, gives the last turn when it is of today and the words need it.
+# Needed because an answer only makes sense after its question; another day starts afresh.
+manual fn turn_before(book: &Book, words: &str) -> Optional[Turn]:
+    if len(book.talk) == 0 or not (leans_back(words) or book.talk[len(book.talk) - 1].alarm) or book.talk[len(book.talk) - 1].on != today():
+        return None
+    return book.talk[len(book.talk) - 1].copy()
+
+# Gets the book and a message that was taken for a danger by mistake, forgets that turn.
+# Needed so that Matthew does not go on worrying about it.
+manual fn take_back(book: &mut Book, words: &str):
+    const last: size = len(book.talk)
+    if last > 0 and book.talk[last - 1].alarm and book.talk[last - 1].they == words:
+        _ = book.talk.remove(last - 1)
+
+# Gets the book and what somebody just said, gives what they said before and the question Matthew then asked.
+# Needed to know who “she” is, and what a short answer means, when noting it.
+manual fn context_of(book: &Book, words: &str) -> (str, str):
+    const count: size = len(book.talk)
+    if count < 2 or not leans_back(words) or book.talk[count - 1].they != words or book.talk[count - 2].on != today():
+        return ("", "")
+    return (book.talk[count - 2].they.copy(), last_question(&book.talk[count - 2].you))
+
+# Gets what Matthew said, gives the question it ends with, or nothing.
+# Needed because the rest of it would be noted again.
+priv manual fn last_question(said: &str) -> str:
+    if not said.ends_with("?"):
+        return ""
+    const parts: vector[str] = said.replace("? ", ". ").replace("! ", ". ").split(". ")
+    return parts[len(parts) - 1].copy()

@@ -1,0 +1,70 @@
+from common.words import first_among, words_of
+from remembering.book import Book, record_position
+
+# What a message plainly asks to do with a record: what to do, with which one, and the words given.
+manual struct Order:
+    action: str
+    record: str = ""
+    value: str = ""
+
+# Gets a message and the book, gives the order it is, or none.
+# Needed to answer at once and surely, without the model; anything longer is part of the conversation.
+manual fn order_in(text: &str, book: &Book) -> Optional[Order]:
+    const words: vector[str] = words_of(text)
+    if len(words) == 0:
+        return None
+    const plain: str = " ".join(&words)
+    if len(words) < 9 and (words[0] == "export" or words[0] == "download" or "json" in words):
+        return Order(action="export", record=title_in(&plain, book))
+    if (plain.starts_with("remember that ") or plain.starts_with("note that ")) and not text.strip().ends_with("?"):
+        return Order(action="note", value=after(text, "that "))
+    if len(words) < 16 and first_among(&words[0], " rename merge ") != "":
+        return pair_in(&plain, book)
+    const target: str = title_in(&plain, book)
+    if len(words) < 10 and first_among(&words[0], " put move file ") != "" and first_among(&(words[1].copy() if len(words) > 1 else ""), " it that this them these ") != "":
+        return Order(action="move", record=after_link(text))
+    if target == "" or len(words) > len(words_of(&target)) + 6:
+        return None
+    if first_among(&words[0], " delete remove erase forget ") != "":
+        return Order(action="forget_first", record=target)
+    if first_among(&words[0], " open show see ") != "":
+        return Order(action="open", record=target)
+    if "talk about" in plain or "talk more about" in plain or "deeper into" in plain or words[0] == "deepen" or "back to" in plain:
+        return Order(action="deepen", record=target)
+    return None
+
+# Gets the words of a message and the book, gives the title of the record it names, the longest one, or nothing.
+# Needed because a title can be inside another.
+priv manual fn title_in(plain: &str, book: &Book) -> str:
+    mut found: str = ""
+    for record in &book.records:
+        if f" {" ".join(&words_of(&record.title))} " in f" {plain} " and len(record.title) > len(found):
+            found = record.title.copy()
+    return found
+
+# Gets “rename this to that” or “merge this into that”, gives the order.
+# Needed because both name a record, then another title.
+priv manual fn pair_in(plain: &str, book: &Book) -> Optional[Order]:
+    for link in [" to ", " into ", " with ", " and "]:
+        const parts: vector[str] = plain.split(&link)
+        if len(parts) < 2:
+            continue
+        const target: str = title_in(&parts[0], book)
+        const given: str = plain.byte_slice(byte_len(parts[0]) + byte_len(link), byte_len(plain)).strip()
+        if target != "" and given != "" and (plain.starts_with("rename") or record_position(book, &title_in(&given, book)) is not None):
+            return Order(action="rename", record=target, value=title_in(&given, book) if plain.starts_with("merge") else given.copy())
+    return None
+
+# Gets “put it in the garden”, gives “the garden”.
+# Needed to file a note elsewhere.
+priv manual fn after_link(text: &str) -> str:
+    for link in [" into ", " under ", " in ", " with ", " to "]:
+        if link in text:
+            return after(text, &link)
+    return ""
+
+# Gets a text and a piece of it, gives what comes after its first time.
+# Needed to keep the words as they were typed.
+priv manual fn after(text: &str, piece: &str) -> str:
+    const at: Optional[size] = text.lower().find(piece)
+    return text.byte_slice(at + byte_len(piece), byte_len(text)).strip() if at is not None else ""

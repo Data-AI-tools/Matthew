@@ -1,0 +1,74 @@
+from answering.reply import Reply, Row
+from answering.writing import ask_first, ask_for, choice, reply_with
+from common.problem import Problem
+from remembering.book import Book, need_record
+from remembering.changing import forget_memory, move_last, rename_record
+from remembering.days import in_words
+from remembering.memory import Memory
+from remembering.record import Record
+from storing.book_file import load_book, save_book
+
+# Gets the title of a record, shows what it is about and who is in it, its moments behind a button.
+# Needed to find one's way in it without reading everything.
+manual fn answer_open(title: &str) -> Reply raises Problem:
+    const book: Book = check load_book()
+    const record: Record = book.records[check need_record(&book, title)].copy()
+    mut reply: Reply = Reply(title=record.title.copy(), said=record.summary.copy(), record=record.title.copy())
+    mut names: vector[str] = []
+    for one in &record.characters:
+        names.push(one.name.copy())
+    if len(names) > 0:
+        reply.rows.push(Row(name="People", text=", ".join(&names)))
+    for back in range(len(record.memories)):
+        reply.under.push(moment_row(&record.title, &record.memories[len(record.memories) - 1 - back]))
+    reply.more = "The moments" if len(record.memories) > 1 else "The moment"
+    reply.choices.push(choice("deepen", "Go deeper", f"Let us go deeper into {record.title}", &record.title, ""))
+    reply.choices.push(choice("export", "Export", f"Export {record.title}", &record.title, ""))
+    reply.choices.push(choice("forget_first", "Delete", f"Delete {record.title}", &record.title, ""))
+    return reply
+
+# Gets a title and a memory of this record, gives its line, with what can be done about it.
+# Needed because the person can change anything Matthew keeps.
+priv manual fn moment_row(title: &str, one: &Memory) -> Row:
+    const ended: str = f", until {in_words(&one.until)}" if one.until != "" else ""
+    mut row: Row = Row(name=f"{in_words(&one.on)}{ended}", text=one.memory.copy())
+    row.choices.push(choice("correct", "Correct", "Correct this note", title, &one.memory))
+    row.choices.push(choice("forget_memory", "Forget", "Forget this note", title, &one.memory))
+    return row
+
+# Gets a record and whether they are sure, deletes it, or asks first.
+# Needed because it cannot be brought back.
+manual fn answer_forget_record(title: &str, sure: bool) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_record(&book, title)
+    if not sure:
+        const count: size = len(book.records[at].memories)
+        return ask_first(f"Delete “{book.records[at].title}” for good?", f"I would forget the {count} moments it holds." if count > 1 else "I would forget the moment it holds.", "forget_record", "Yes, delete it", title)
+    _ = book.records.remove(at)
+    book.last = []
+    check save_book(&book)
+    return reply_with(f"“{title}” is deleted.")
+
+# Gets a record and one of its memories, forgets it.
+# Needed at one click, since it is one sentence; the conversation still holds the person's words.
+manual fn answer_forget_memory(title: &str, memory: &str) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    check forget_memory(&mut book, title, memory)
+    check save_book(&book)
+    return Reply(said="It is no longer in your records.", then=ask_for("summarize", "", title))
+
+# Gets an action, a record and new words, renames the record or moves the last notes there, and shows it.
+# Needed because the person knows better what belongs together.
+manual fn answer_rearrange(action: &str, title: &str, given: &str) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    if action == "rename":
+        check rename_record(&mut book, title, given)
+    elif len(book.last) == 0:
+        return reply_with("I have noted nothing just now that could be moved.")
+    else:
+        check move_last(&mut book, title)
+    check save_book(&book)
+    const name: str = given.copy() if action == "rename" else title.copy()
+    mut reply: Reply = check answer_open(&name)
+    reply.then = ask_for("summarize", &name, &name)
+    return reply

@@ -1,0 +1,54 @@
+{
+  "records": [
+    {
+      "title": "Clara",
+      "summary": "Your sister Clara lives in Nantes. You have not seen her since an argument in 2022.",
+      "characters": [
+        {
+          "name": "Clara",
+          "known": [
+            "You have not seen your sister Clara since an argument in 2022.",
+            "Clara is pregnant."
+          ]
+        }
+      ],
+      "memories": [
+        {
+          "memory": "You have not seen your sister Clara since an argument in 2022.",
+          "on": "2026-05-11",
+          "until": "",
+          "people": ["Clara"],
+          "said": "I haven't seen my sister Clara since a stupid argument in 2022"
+        },
+        {
+          "memory": "Clara is pregnant.",
+          "on": "2026-09-20",
+          "until": "",
+          "people": ["Clara"],
+          "said": "My sister is pregnant, my mother told me"
+        }
+      ]
+    },
+    {
+      "title": "Work",
+      "summary": "",
+      "characters": [],
+      "memories": [
+        {
+          "memory": "You work at a bank, for a manager called Paul.",
+          "on": "2026-03-03",
+          "until": "",
+          "people": ["Paul"],
+          "said": "I work at a bank, my manager is called Paul"
+        },
+        {
+          "memory": "You work until ten in the evening.",
+          "on": "2026-06-02",
+          "until": "",
+          "people": [],
+          "said": "I work until ten every evening"
+        }
+      ]
+    }
+  ]
+}

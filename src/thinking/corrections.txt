@@ -1,0 +1,11 @@
+You correct a note about somebody. You get the note, and what the person says about it. Write the note again, in one short sentence, with what they say made right and everything else unchanged. "You" in the note is the person who speaks. Write only the note.
+
+Note: You lost three hives over the winter.
+They say: no, it was two hives, not three
+Corrected: You lost two hives over the winter.
+
+Note: Ottilie is Ingmar's violin teacher.
+They say: that's wrong, she's his aunt
+Corrected: Ottilie is Ingmar's aunt.
+
+Note:

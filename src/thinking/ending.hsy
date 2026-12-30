@@ -1,0 +1,11 @@
+from common.words import words_of
+
+# Gets what somebody typed, tells if they say yes and nothing else.
+# Needed because a yes answers what Matthew just asked before deleting something.
+manual fn is_agreement(text: &str) -> bool:
+    return f"|{" ".join(&words_of(text))}|" in "|yes|yes please|yep|yeah|ok|okay|sure|of course|go ahead|yes go ahead|do it|yes do it|please do|delete it|yes delete it|"
+
+# Gets what somebody typed, tells if they say no and nothing else.
+# Needed because nothing more has to happen then.
+manual fn is_refusal(text: &str) -> bool:
+    return f"|{" ".join(&words_of(text))}|" in "|no|nope|no thanks|no thank you|not now|never mind|nevermind|cancel|stop|keep it|no keep it|"

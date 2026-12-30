@@ -1,0 +1,64 @@
+from common.problem import Problem
+from remembering.book import Book, record_position
+from remembering.roots import roots_of
+from remembering.memory import Memory
+from remembering.record import Record
+from thinking.brain import Brain
+from thinking.prompt import sorting_prompt, writing_prompt
+from thinking.reading import first_sentences, is_sound, tidy
+from thinking.sorting import sort_text
+from thinking.wording import LONGEST, SHORTEST, on_one_line
+from thinking.writing_out import write_out
+
+# The most memories compared with a new one, and the most a summary reads.
+comptime COMPARED: size = 3
+comptime READ: size = 10
+
+# Gets the book, a record and a new memory, gives the memories of this record that are no longer true with it.
+# Needed so that Matthew says when something changed, and keeps what was true before.
+manual fn outdated_by(model: &Brain, book: &Book, title: &str, memory: &Memory) -> vector[str] raises Problem:
+    mut old: vector[str] = []
+    const at: Optional[size] = record_position(book, title)
+    if at is None:
+        return old
+    mut asked: size = 0
+    const count: size = len(book.records[at].memories)
+    for back in range(count):
+        const one: Memory = book.records[at].memories[count - 1 - back].copy()
+        if one.until != "" or one.memory == memory.memory or asked == COMPARED or not share(&one.memory, &memory.memory):
+            continue
+        asked += 1
+        if check sort_text(model, &sorting_prompt("truths"), &f"{one.memory} Later: {memory.memory}") == 1:
+            old.push(one.memory.copy())
+    return old
+
+# Gets two texts, tells if they speak of something in common.
+# Needed because only then can one change the other.
+priv manual fn share(first: &str, second: &str) -> bool:
+    const roots: vector[str] = roots_of(second)
+    for root in roots_of(first):
+        if root in roots:
+            return True
+    return False
+
+# Gets a record, gives what it is about today, in a sentence or two, from what is still true.
+# Needed to find one's way in it at once; without a faithful one, the summary before stays.
+manual fn summary_of(model: &Brain, record: &Record) -> str raises Problem:
+    mut lines: vector[str] = []
+    for one in &record.memories:
+        if one.until == "":
+            lines.push(f"- {on_one_line(&one.memory, SHORTEST)}")
+    const start: size = len(lines) - READ if len(lines) > READ else 0
+    const before: str = f"- Before: {on_one_line(&record.summary, LONGEST)}\n" if start > 0 else ""
+    const text: str = f"{record.title}\n{before}{"\n".join(&lines[start:])}\n"
+    const said: str = first_sentences(&tidy(&check write_out(model, &writing_prompt("summaries"), &text, "Summary:", 90, 0.2)), 3)
+    return said if said != "" and is_sound(&said, &text) else record.summary.copy()
+
+# Gets a memory and what the person says of it, gives it corrected.
+# Needed because people say what is wrong, not the whole sentence again.
+manual fn corrected(model: &Brain, memory: &str, words: &str) -> str raises Problem:
+    const text: str = f"{on_one_line(memory, SHORTEST)}\nThey say: {on_one_line(words, SHORTEST)}\n"
+    const said: str = first_sentences(&tidy(&check write_out(model, &writing_prompt("corrections"), &text, "Corrected:", 60, 0.1)), 1)
+    if said == "" or not is_sound(&said, &text):
+        raise Problem(message="I did not understand the correction. Could you give me the whole sentence?")
+    return said

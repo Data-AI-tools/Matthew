@@ -1,0 +1,68 @@
+from answering.reply import Reply, Row
+from answering.talking_answers import show_found
+from common.problem import Problem
+from common.words import first_among, is_named
+from remembering.book import Book, need_record, record_position
+from remembering.choosing import Found, latest_first
+from remembering.record import Record
+from remembering.talking import keep_turn
+from storing.book_file import load_book, save_book
+from thinking.brain import Brain
+from thinking.speaking import answer_to, look_back
+
+# The most memories a look back rests on, and the fewest it is worth.
+comptime MOST: size = 12
+comptime FEWEST: size = 3
+
+# Gets a question about the path and the record they look at, says what comes back or changed over time.
+# Needed because it only shows when several moments are put side by side.
+manual fn answer_overview(words: &str, open: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const about: bool = open != "" and (is_named(words, open) or first_among(words, " this here record ") != "")
+    const found: vector[Found] = spread(&book, &(open.copy() if about else ""))
+    if len(found) < FEWEST:
+        return Reply(said="It is still too early to say: I have too few moments in my records. Let us talk a little more first.")
+    mut lines: vector[str] = check look_back(model, words, &found)
+    mut reply: Reply = Reply(title="Here is what I observe.", record=open.copy())
+    const question: str = lines.remove(len(lines) - 1)
+    for line in &lines:
+        reply.rows.push(Row(text=line.copy()))
+    reply.last = question.copy()
+    show_found(&mut reply, &found)
+    keep_turn(&mut book, words, &(" ".join(&lines) + " " + question).strip(), False)
+    check save_book(&book)
+    return reply
+
+# Gets the book and the record they look at, if any, gives moments from all of it, the oldest first.
+# Needed because the latest ones alone would not show a path: each record gives its first ones and its last ones.
+manual fn spread(book: &Book, open: &str) -> vector[Found]:
+    mut found: vector[Found] = []
+    const only: Optional[size] = record_position(book, open)
+    const share: size = MOST if only is not None else max(&(MOST // max(&len(book.records), size(1))), size(2))
+    for i in range(len(book.records)):
+        const count: size = len(book.records[i].memories)
+        for at in range(count):
+            if (only is None or only == i) and (at < share // 2 or at + (share + 1) // 2 >= count):
+                found.push(found_at(&book.records[i], at))
+    const latest: vector[Found] = latest_first(&found)
+    return sorted(&(latest[:MOST] if len(latest) > MOST else latest), by="on")
+
+# Gets a record and the place of a memory, gives it with its day.
+# Needed because the model reads them all in one list.
+priv manual fn found_at(record: &Record, at: size) -> Found:
+    return Found(record=record.title.copy(), memory=record.memories[at].copy(), on=record.memories[at].on.copy())
+
+# Gets a record, asks one question that goes deeper into it.
+# Needed when the person wants to talk more about this part of their life.
+manual fn answer_deepen(title: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const record: Record = book.records[check need_record(&book, title)].copy()
+    const words: str = f"I would like to talk more about {record.title}."
+    mut found: vector[Found] = spread(&book, &record.title)
+    found = found[len(found) - 3:] if len(found) > 3 else found
+    const said: str = check answer_to(model, &words, &found, &None, len(book.talk))
+    keep_turn(&mut book, &words, &said, False)
+    check save_book(&book)
+    mut reply: Reply = Reply(said=said, record=record.title.copy())
+    show_found(&mut reply, &found)
+    return reply

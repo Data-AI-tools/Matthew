@@ -1,0 +1,17 @@
+Two notes about the same person, an earlier one and a later one. Now that the later one is true, is the earlier one still true? Answer with yes or no.
+
+Examples:
+Earlier: You keep three hives. Later: You keep one hive. = no
+Earlier: You keep three hives. Later: You lost a queen this week. = yes
+Earlier: Ingmar stopped his violin lessons. Later: Ingmar went back to his violin lessons. = no
+Earlier: You want to sell the orchard. Later: You sold the orchard on Tuesday. = no
+Earlier: You are looking for a buyer. Later: You found a buyer called Aksel. = no
+Earlier: Your father does not call you. Later: Your father calls you every Sunday. = no
+Earlier: Ottilie is engaged. Later: Ottilie got married on Saturday. = no
+Earlier: Ingmar is waiting for his exam. Later: Ingmar passed his exam. = no
+Earlier: You live in Bergen. Later: You settled in Oslo. = no
+Earlier: Ottilie is Ingmar's teacher. Later: Ottilie is moving to Bergen. = yes
+Earlier: You sold the orchard. Later: You miss the orchard. = yes
+Earlier: You want to learn Norwegian. Later: You are tired of your neighbour. = yes
+
+Earlier:

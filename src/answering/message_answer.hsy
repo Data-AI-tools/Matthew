@@ -1,0 +1,74 @@
+from answering.ask import Ask
+from answering.helping import about_matthew, polite_answer, without_model
+from answering.looking_back import answer_deepen, answer_overview
+from answering.noting_answers import answer_corrected, answer_note
+from answering.record_answers import answer_forget_record, answer_open, answer_rearrange
+from answering.reply import Reply
+from answering.sharing_answers import answer_export
+from answering.talking_answers import answer_danger, answer_recall, answer_share
+from common.problem import Problem
+from remembering.book import Book
+from remembering.place import Place
+from storing.book_file import load_book
+from thinking.aim import Aim
+from thinking.brain import Brain
+from thinking.mind import Mind
+from thinking.orders import Order, order_in
+from thinking.understanding import aim_of, note_meant
+from thinking.waking import wake
+from thinking.watching import danger_in, is_plain_danger
+
+# Gets a message typed by hand, answers it. A danger comes before anything else, then what is plainly an order.
+# Needed because people do not speak in commands.
+manual fn answer_message(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
+    if is_plain_danger(&ask.value):
+        return check answer_danger("life", &ask.value)
+    const book: Book = check load_book()
+    const order: Optional[Order] = order_in(&ask.value, &book)
+    if order is not None and f" {order.action} " not in " note deepen ":
+        return check answer_order(&order)
+    if not check wake(mind) or mind.model is None:
+        return without_model()
+    const danger: str = check danger_in(&mind.model, &ask.value)
+    if danger != "none":
+        return check answer_danger(&danger, &ask.value)
+    if order is not None:
+        return check answer_deepen(&order.record, &mind.model) if order.action == "deepen" else check answer_remember(&order.value, &ask.record, &mind.model)
+    return check answer_aim(ask, &book, check aim_of(&mind.model, &book, &ask.value), &mind.model)
+
+# Gets an order the model is not needed for, does it.
+# Needed so that it works at once.
+priv manual fn answer_order(order: &Order) -> Reply raises Problem:
+    if order.action == "export":
+        return check answer_export(&order.record)
+    if order.action == "open":
+        return check answer_open(&order.record)
+    if order.action == "forget_first":
+        return check answer_forget_record(&order.record, False)
+    return check answer_rearrange(&order.action, &order.record, &order.value)
+
+# Gets what somebody asks to remember, notes it, and says so when there was nothing to note.
+# Needed because an order deserves an answer.
+priv manual fn answer_remember(words: &str, open: &str, model: &Brain) -> Reply raises Problem:
+    mut reply: Reply = check answer_note(words, open, model)
+    reply.aside = False
+    reply.said = "It is noted." if len(reply.rows) > 0 else "I found nothing new to note in it. Could you say it in a full sentence?"
+    return reply
+
+# Gets a message, the book and what the message asks for, answers it.
+# Needed to give each request to who can answer it.
+priv manual fn answer_aim(ask: &Ask, book: &Book, aim: Aim, model: &Brain) -> Reply raises Problem:
+    match aim:
+        case Aim.Share:
+            return check answer_share(&ask.value, &ask.record, model)
+        case Aim.Recall:
+            return check answer_recall(&ask.value, &ask.record, model)
+        case Aim.Overview:
+            return check answer_overview(&ask.value, &ask.record, model)
+        case Aim.Correct:
+            const place: Place = note_meant(book, &ask.value)
+            return check answer_corrected(&place.record, &place.memory, &ask.value, model)
+        case Aim.Help:
+            return about_matthew()
+        case Aim.Polite:
+            return polite_answer(&ask.value)

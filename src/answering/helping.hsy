@@ -1,0 +1,32 @@
+from answering.reply import Reply, Row
+from answering.writing import menu_line, reply_with
+
+# Tells what Matthew does and what to say to him.
+# Needed when somebody asks how it works.
+manual fn about_matthew() -> Reply:
+    mut reply: Reply = Reply(said="I am Matthew, a program that holds a conversation with you and keeps the records of what matters in it: a relationship, your studies, a project. Everything stays on this computer.")
+    reply.more = "What you can ask me"
+    for one in ["“What did I tell you about Clara?”", "“What do you notice?”", "“Let's talk about my studies”, to go deeper into a record", "“No, it was in May”, to correct what I just noted", "“Put it in Work”, “Rename Work to The bank”, “Delete Work”", "“Remember that my exam is on 12 June”", "“Export”"]:
+        reply.under.push(Row(text=one.copy()))
+    reply.note = "I am not a therapist, and I make no diagnosis."
+    return reply
+
+# Gets a message, answers a hello, thanks or a goodbye.
+# Needed because nothing is to be kept of it.
+manual fn polite_answer(words: &str) -> Reply:
+    const plain: str = words.lower()
+    for one in ["bye", "good night", "see you", "tomorrow", "later"]:
+        if one in plain:
+            return Reply(said="Goodbye. I keep our records, and we can take it up again whenever you wish.")
+    for one in ["thank", "thx"]:
+        if one in plain:
+            return Reply(said="You are welcome. Would you like to go on with something else?")
+    return Reply(said="Good to see you. What would you like to talk about?")
+
+# Tells that a model is needed.
+# Needed because Matthew says nothing without one.
+manual fn without_model() -> Reply:
+    mut reply: Reply = reply_with("I need a local model to talk with you, and none is chosen yet.")
+    reply.note = "Until then, you can open, import and export your records."
+    reply.choices.push(menu_line("options", "Choose a model", ""))
+    return reply

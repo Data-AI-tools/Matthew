@@ -1,0 +1,32 @@
+from answering.reply import Reply, Row
+from answering.writing import choice
+from common.problem import Problem
+from remembering.book import Book
+from storing.book_file import load_book
+
+# Gets the name of somebody, shows what is known of them, record by record.
+# Needed because the same person can be in several parts of a life.
+manual fn answer_character(name: &str) -> Reply raises Problem:
+    const book: Book = check load_book()
+    mut reply: Reply = Reply(title=name.copy())
+    for record in &book.records:
+        for one in &record.characters:
+            if one.name.lower() == name.lower():
+                mut row: Row = Row(name=record.title.copy(), text="\n".join(&one.known))
+                row.choices.push(choice("open", "Open", f"Show me {record.title}", &record.title, ""))
+                reply.rows.push(row)
+    if len(reply.rows) == 0:
+        raise Problem(message=f"I have nothing about “{name}” in my records.")
+    return reply
+
+# Gets the book, gives the names of the people in its records, each one once.
+# Needed for the left side of the page.
+manual fn people_of(book: &Book) -> vector[str]:
+    mut names: vector[str] = []
+    mut seen: vector[str] = []
+    for record in &book.records:
+        for one in &record.characters:
+            if one.name.lower() not in seen:
+                seen.push(one.name.lower())
+                names.push(one.name.copy())
+    return names

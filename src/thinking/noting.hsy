@@ -1,0 +1,66 @@
+from common.problem import Problem
+from common.words import words_of
+from remembering.roots import roots_of
+from remembering.days import dated, today
+from remembering.filing import clean_title
+from remembering.memory import Memory
+from thinking.brain import Brain
+from thinking.prompt import writing_prompt
+from thinking.reading import is_sound, tidy
+from thinking.wording import LONGEST, SHORTEST, on_one_line
+from thinking.writing_out import write_out
+
+# The most pieces of words the notes take, and the most notes for one message.
+comptime MOST: size = 130
+comptime NOTES: size = 3
+
+# Something to keep, and the title the model gives to its record.
+manual struct Note:
+    title: str
+    memory: Memory
+
+# Gets what somebody said, what they said before and the question it answers, if any, gives what is worth keeping.
+# Needed because a conversation is long and memory must stay short.
+manual fn notes_in(model: &Brain, words: &str, context: &(str, str)) -> vector[Note] raises Problem:
+    const text: str = f"\n{with_context(context)}They say: {on_one_line(words, LONGEST)}\n"
+    const written: str = check write_out(model, &writing_prompt("notes"), &text, "Notes:\n", MOST, 0.2)
+    mut notes: vector[Note] = []
+    for line in written.split("\n"):
+        const parts: vector[str] = line.split("|")
+        const fact: str = tidy(&parts[0])
+        if len(parts) == 3 and is_said_now(&fact, words, context) and is_sound(&(fact + " " + parts[2]), &text) and len(notes) < NOTES:
+            notes.push(Note(title=clean_title(&parts[2]), memory=Memory(memory=dated(&fact), on=today(), people=people_in(&parts[1], &text), said=words.strip())))
+    return notes
+
+# Gets a fact, what is said now and what came before, tells if it comes from now.
+# Needed because the model notes again what it was only given to understand.
+manual fn is_said_now(fact: &str, words: &str, context: &(str, str)) -> bool:
+    const (before, asked): (str, str) = context.copy()
+    const now: vector[str] = roots_of(&(words + " " + asked))
+    const old: vector[str] = roots_of(&before)
+    mut mine: size = 0
+    mut others: size = 0
+    for root in roots_of(fact):
+        mine += 1 if root in now else 0
+        others += 1 if root not in now and root in old else 0
+    return mine > 0 and mine >= others
+
+# Gets what somebody said before and the question they answer, gives the lines the model reads of them.
+# Needed because “she” or “yes” mean nothing alone.
+priv manual fn with_context(context: &(str, str)) -> str:
+    const (before, asked): (str, str) = context.copy()
+    const first: str = f"Before: {on_one_line(&before, SHORTEST)}\n" if before != "" else ""
+    return first + (f"Matthew asked: {on_one_line(&asked, SHORTEST)}\n" if asked != "" else "")
+
+# Gets the names the model gives and what was said, gives those who were spoken of.
+# Needed because it can add somebody from its examples.
+manual fn people_in(names: &str, text: &str) -> vector[str]:
+    mut people: vector[str] = []
+    const said: str = f" {" ".join(&words_of(text))} "
+    for name in names.split(","):
+        mut there: bool = tidy(&name) != ""
+        for word in words_of(&name):
+            there = there and f" {word} " not in " you i me she he her him they them it nobody none matthew " and (f" {word} " in " your the " or f" {word} " in said)
+        if there:
+            people.push(tidy(&name))
+    return people

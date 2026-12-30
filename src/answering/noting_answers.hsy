@@ -1,0 +1,94 @@
+from answering.ask import Ask
+from answering.reply import Reply, Row
+from answering.writing import ask_for, choice
+from common.problem import Problem
+from remembering.book import Book, need_memory, record_position
+from remembering.changing import correct_memory
+from remembering.days import in_words, today
+from remembering.choosing import holds
+from remembering.filing import file_memory, refresh
+from remembering.place import Place
+from remembering.talking import context_of
+from storing.book_file import load_book, save_book
+from thinking.brain import Brain
+from thinking.comparing import corrected, outdated_by, summary_of
+from thinking.noting import Note, notes_in
+from thinking.placing import title_for
+from thinking.wording import LONGEST, pieces_of
+
+# The most pieces of one message that are noted; each one takes the model a while.
+comptime PIECES: size = 6
+
+# Gets what somebody said and the record they look at, keeps what matters and shows it, or nothing when nothing does.
+# Needed so that nobody has to file their own life.
+manual fn answer_note(words: &str, open: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    book.last = []
+    mut reply: Reply = Reply(aside=True, record=open.copy())
+    mut context: (str, str) = context_of(&book, words)
+    const pieces: vector[str] = pieces_of(words, LONGEST)
+    for i in range(min(&len(pieces), PIECES)):
+        for note in check notes_in(model, &pieces[i], &context):
+            check keep(&mut book, &mut reply, &note, open, model)
+        context = (pieces[i].copy(), "")
+    check save_book(&book)
+    if len(book.last) > 0:
+        reply.then = ask_for("summarize", open, &titles_of(&book.last))
+    return reply
+
+# Gets a note, puts it in its record, closes what is no longer true, and shows it.
+# Needed for each fact of a message.
+priv manual fn keep(book: &mut Book, reply: &mut Reply, note: &Note, open: &str, model: &Brain) raises Problem:
+    const title: str = check title_for(model, book, note, open)
+    if holds(book, &title, &note.memory.memory):
+        return
+    mut row: Row = Row(name=f"Noted in {title}", text=note.memory.memory.copy())
+    for old in check outdated_by(model, book, &title, &note.memory):
+        const (at, place): (size, size) = check need_memory(book, &title, &old)
+        book.records[at].memories[place].until = today()
+        row.text += f"\nBefore, on {in_words(&book.records[at].memories[place].on)}: {old}"
+        refresh(&mut book.records[at])
+    const count: size = len(book.last)
+    file_memory(book, &title, &note.memory)
+    if len(book.last) > count:
+        const place: Place = book.last[count].copy()
+        row.name = f"Noted in {place.record}"
+        row.choices.push(choice("correct", "Correct", "Correct this note", &place.record, &place.memory))
+        row.choices.push(choice("forget_memory", "Forget", "Forget this note", &place.record, &place.memory))
+        reply.rows.push(row)
+
+# Gets places, gives the titles of their records, each one once, one per line.
+# Needed to say which summaries are to be written again.
+manual fn titles_of(places: &vector[Place]) -> str:
+    mut titles: vector[str] = []
+    for one in places:
+        if one.record not in titles:
+            titles.push(one.record.copy())
+    return "\n".join(&titles)
+
+# Gets the titles of records, writes the summary of each one again, and says nothing.
+# Needed after each change, so that a record always tells where things stand.
+manual fn answer_summarize(ask: &Ask, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    for title in ask.value.split("\n"):
+        const at: Optional[size] = record_position(&book, &title)
+        if at is not None and len(book.records[at].memories) > 2:
+            book.records[at].summary = check summary_of(model, &book.records[at])
+    check save_book(&book)
+    return Reply(aside=True, record=ask.record.copy())
+
+# Gets a record, a memory and what the person says of it, corrects it and shows it.
+# Needed after “Correct”, or when they say that the last note is wrong.
+manual fn answer_corrected(title: &str, memory: &str, words: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    _ = check need_memory(&book, title, memory)
+    const right: str = check corrected(model, memory, words)
+    check correct_memory(&mut book, title, memory, &right)
+    check save_book(&book)
+    mut reply: Reply = Reply(said="Thank you, it is corrected.", record=title.copy())
+    mut row: Row = Row(name=f"Noted in {title}", text=right.copy())
+    row.choices.push(choice("correct", "Correct", "Correct this note", title, &right))
+    row.choices.push(choice("forget_memory", "Forget", "Forget this note", title, &right))
+    reply.rows.push(row)
+    reply.then = ask_for("summarize", title, title)
+    return reply

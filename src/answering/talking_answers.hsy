@@ -1,0 +1,75 @@
+from answering.reply import Reply, Row
+from answering.safety import help_now
+from answering.writing import ask_for
+from common.problem import Problem
+from remembering.book import Book, record_position
+from remembering.choosing import Found, closest, latest_first
+from remembering.days import in_words, today
+from remembering.talking import keep_turn, take_back, turn_before
+from storing.book_file import load_book, save_book
+from thinking.brain import Brain
+from thinking.speaking import answer_to, recall_with
+
+# The most memories brought back when the person tells something, and when they ask for them.
+comptime FEW: size = 2
+comptime SEVERAL: size = 6
+
+# Gets what somebody tells and the record they look at, answers, then goes on to note what matters.
+# Needed as the heart of the conversation; the answer comes first, since a person waits for it.
+manual fn answer_share(words: &str, open: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    take_back(&mut book, words)
+    mut found: vector[Found] = closest(&book, words, &today())
+    if len(found) == 0:
+        found = of_record(&book, open, &today())
+    found = found[:FEW] if len(found) > FEW else found
+    const said: str = check answer_to(model, words, &found, &turn_before(&book, words), len(book.talk))
+    keep_turn(&mut book, words, &said, False)
+    check save_book(&book)
+    mut reply: Reply = Reply(said=said, record=open.copy())
+    show_found(&mut reply, &found)
+    reply.then = ask_for("note", open, words)
+    return reply
+
+# Gets a question and the record they look at, answers from the records, which can be seen under the answer.
+# Needed because what was told must come back easily, and be checked.
+manual fn answer_recall(words: &str, open: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    mut found: vector[Found] = closest(&book, words, "")
+    if len(found) == 0:
+        found = of_record(&book, open, "")
+    found = found[:SEVERAL] if len(found) > SEVERAL else found
+    const said: str = check recall_with(model, words, &found)
+    keep_turn(&mut book, words, &said, False)
+    check save_book(&book)
+    mut reply: Reply = Reply(said=said, record=open.copy())
+    show_found(&mut reply, &found)
+    return reply
+
+# Gets a danger and the message that speaks of it, says who can help, and remembers that it was said.
+# Needed so that the next answers take it into account; nothing of it goes to the records by itself.
+manual fn answer_danger(kind: &str, words: &str) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const reply: Reply = help_now(kind, words)
+    keep_turn(&mut book, words, &f"{reply.title} {reply.note}", True)
+    check save_book(&book)
+    return reply
+
+# Gets the book, a title and a day, gives what this record held before that day, the latest first.
+# Needed when nothing else tells what matters.
+priv manual fn of_record(book: &Book, title: &str, before: &str) -> vector[Found]:
+    mut found: vector[Found] = []
+    const at: Optional[size] = record_position(book, title)
+    if at is not None:
+        for one in &book.records[at].memories:
+            if before == "" or one.on < before:
+                found.push(Found(record=title.copy(), memory=one.copy(), on=one.on.copy()))
+    return latest_first(&found)
+
+# Gets an answer and the memories it may rest on, puts them behind a button.
+# Needed so that the person can check them without having to read them.
+manual fn show_found(reply: &mut Reply, found: &vector[Found]):
+    for one in found:
+        const ended: str = f", until {in_words(&one.memory.until)}" if one.memory.until != "" else ""
+        reply.under.push(Row(name=f"{one.record}, {in_words(&one.on)}{ended}", text=one.memory.memory.copy()))
+    reply.more = "From your records" if len(found) > 0 else ""

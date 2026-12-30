@@ -1,0 +1,28 @@
+from common.words import words_of
+
+# The words that say nothing of what a text is about.
+comptime EMPTY: str = " a an the and or but so if then than of to in on at by for from with without about into over after before since until i me my mine myself you your yours yourself he him his she her hers it its we us our they them their this that these those there here who whom what which when where why how is are was were be been being am do does did done have has had having will would can could should shall may might must not no yes don't didn't doesn't isn't i'm i've i'd i'll it's that's what's he's she's again just very too also more most some any all every last next one two three tell told said say says know think feel feels felt want wants really still now today yesterday week month year day time thing things something anything someone somebody going get got go went like would as because much many matthew remember "
+# How many letters of a word are compared.
+comptime ROOT: size = 5
+
+# Gets a text, gives the starts of the words that say what it is about.
+# Needed to compare two texts.
+manual fn roots_of(text: &str) -> vector[str]:
+    mut roots: vector[str] = []
+    for word in words_of(text):
+        const root: str = root_of(&word)
+        if f" {word} " not in EMPTY and len(word) > 1 and root not in roots:
+            roots.push(root)
+    return roots
+
+# Gets a word, gives its start without its ending, so that “working” meets “worked” and “studies” meets “study”.
+# Needed because people never use the same form twice.
+priv manual fn root_of(word: &str) -> str:
+    mut root: str = word.replace("'", "")
+    for end in ["ing", "ied", "ies", "ed", "es", "s", "e", "y"]:
+        if root.ends_with(&end) and len(root) > len(end) + 2:
+            root = root[:len(root) - len(end)]
+            break
+    if len(root) > 3 and root[len(root) - 1:] == root[len(root) - 2:len(root) - 1]:
+        root = root[:len(root) - 1]
+    return root[:ROOT] if len(root) > ROOT else root

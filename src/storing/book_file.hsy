@@ -1,0 +1,18 @@
+import fs
+from common.files import load, save
+from common.problem import Problem
+from remembering.book import Book
+from storing.places import home_file
+
+# Gives everything Matthew remembers.
+# Needed because a conversation goes on another day.
+manual fn load_book() -> Book raises Problem:
+    const path: str = check home_file("book.json")
+    if not fs.exists(&path):
+        return Book()
+    return check load[Book](&path)
+
+# Gets the book, saves it.
+# Needed after each change.
+manual fn save_book(book: &Book) raises Problem:
+    check save(&check home_file("book.json"), book)

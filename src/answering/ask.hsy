@@ -1,0 +1,12 @@
+# What the page asks: what to do, the record and the memory it is about, and the words typed.
+manual struct Ask:
+    action: str
+    record: str
+    memory: str
+    value: str
+
+# Something the person can click next: its words, the question it stands for and what it asks.
+manual struct Choice:
+    label: str
+    question: str
+    ask: Ask

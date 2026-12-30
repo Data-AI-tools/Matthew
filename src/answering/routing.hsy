@@ -1,0 +1,42 @@
+from answering.ask import Ask
+from answering.browsing import answer_browse
+from answering.character_answers import answer_character
+from answering.option_answers import answer_night, answer_options
+from answering.record_answers import answer_forget_memory, answer_forget_record, answer_open
+from answering.reply import Reply
+from answering.sharing_answers import answer_export, answer_import
+from answering.writing import reply_with
+from common.problem import Problem
+
+# Gets what the page asks and the model is not needed for, gives the answer, whatever happens.
+# Needed so that a problem is told like any other answer.
+manual fn reply_to(ask: &Ask) -> Reply:
+    try:
+        if ask.action == "options":
+            return check answer_options()
+        if ask.action == "browse":
+            return check answer_browse(ask)
+        if ask.action == "night":
+            return check answer_night(ask)
+        if ask.action == "export":
+            return check answer_export(&ask.record)
+        if ask.action == "import":
+            return check answer_import(&ask.value)
+        return check reply_on_records(ask)
+    except Problem as e:
+        return reply_with(e.message.copy())
+
+# Gets a request about what is already in the records, gives the answer.
+# Needed to keep each subject apart.
+priv manual fn reply_on_records(ask: &Ask) -> Reply raises Problem:
+    if ask.action == "open":
+        return check answer_open(&ask.record)
+    if ask.action == "person":
+        return check answer_character(&ask.value)
+    if ask.action == "forget_first" or ask.action == "forget_record":
+        return check answer_forget_record(&ask.record, ask.action == "forget_record")
+    if ask.action == "forget_memory":
+        return check answer_forget_memory(&ask.record, &ask.memory)
+    if ask.action == "correct":
+        return Reply(title=ask.memory.copy(), said="What should it say?", following=Ask(action="corrected", record=ask.record.copy(), memory=ask.memory.copy(), value="corrected"))
+    return reply_with("Then nothing changes.")

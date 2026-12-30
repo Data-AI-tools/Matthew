@@ -1,0 +1,41 @@
+from remembering.digits import is_number, number_in, two_digits
+from time import Date, Zone, date, timestamp
+
+# The names of the months, in order.
+comptime MONTHS: str = "January February March April May June July August September October November December"
+
+# Gives today's day, such as `2026-12-29`.
+# Needed because each memory keeps the day it was told.
+manual fn today() -> str:
+    const now: Date = date(zone=Zone.Local)
+    return f"{now.year}-{two_digits(now.month)}-{two_digits(now.day)}"
+
+# Gives the words that greet at this hour.
+# Needed when the page opens.
+manual fn greeting() -> str:
+    const hour: i64 = date(zone=Zone.Local).hour
+    return "Good evening." if hour >= 18 or hour < 4 else "Good morning." if hour < 12 else "Good afternoon."
+
+# Gets a day such as `2026-12-29`, gives it as people say it, “29 December 2026”.
+# Needed in all that Matthew says; a day that is not one is given as it is.
+manual fn in_words(day: &str) -> str:
+    const parts: vector[str] = day.split("-")
+    const months: vector[str] = MONTHS.split()
+    if len(parts) != 3 or not is_number(&parts[1]) or not is_number(&parts[2]):
+        return day.copy()
+    const month: size = number_in(&parts[1])
+    if month == 0 or month > len(months):
+        return day.copy()
+    return f"{number_in(&parts[2])} {months[month - 1]} {parts[0]}"
+
+# Gets a sentence, gives it with real days for “today”, “yesterday” and “tomorrow”.
+# Needed because they mean another day when they are read again.
+manual fn dated(text: &str) -> str:
+    mut plain: str = text.copy()
+    const words: vector[str] = ["yesterday", "today", "tomorrow"]
+    for i in range(len(words)):
+        const day: Date = date(timestamp() + (f64(i) - 1.0) * 86400.0, Zone.Local)
+        const written: str = in_words(&f"{day.year}-{two_digits(day.month)}-{two_digits(day.day)}")
+        for mark in [" ", ".", ","]:
+            plain = plain.replace(&f" {words[i]}{mark}", &f" on {written}{mark}")
+    return plain

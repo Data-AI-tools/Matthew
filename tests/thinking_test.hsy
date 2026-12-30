@@ -1,0 +1,75 @@
+from testing import equal, expect
+from remembering.book import Book
+from remembering.filing import file_memory
+from remembering.memory import Memory
+from thinking.noting import is_said_now, people_in
+from thinking.orders import order_in
+from thinking.reading import first_sentences, is_sound, numbered, without_repeats
+from thinking.watching import is_plain_danger
+from thinking.wording import pieces_of
+
+# Gets a message, gives the order it is, as one text.
+# Needed to compare them.
+managed fn order(text: str) -> str:
+    book = Book()
+    file_memory(book, "Clara", Memory(memory="Clara lives in Nantes.", on="2026-05-11"))
+    file_memory(book, "The bookshop", Memory(memory="You want a bookshop.", on="2026-05-11"))
+    found = order_in(text, book)
+    return "none" if found is None else f"{found.action}|{found.record}|{found.value}"
+
+# Checks which messages are orders, and which are only somebody talking.
+# Needed because nothing must be deleted by a confidence.
+@test
+managed fn orders():
+    equal(order("export"), "export||")
+    equal(order("Export the bookshop please"), "export|The bookshop|")
+    equal(order("delete Clara"), "forget_first|Clara|")
+    equal(order("show me the bookshop"), "open|The bookshop|")
+    equal(order("Let's talk about Clara"), "deepen|Clara|")
+    equal(order("rename Clara to My sister"), "rename|Clara|my sister")
+    equal(order("merge Clara into the bookshop"), "rename|Clara|The bookshop")
+    equal(order("put it in Family"), "move|Family|")
+    equal(order("Remember that Clara moves on 3 May"), "note||Clara moves on 3 May")
+    equal(order("I can't forget Clara and what she said that night"), "none")
+    equal(order("put yourself in my place"), "none")
+    equal(order(""), "none")
+
+# Checks that Matthew says no day, no illness and nobody that he was not given.
+# Needed because a wrong memory is worse than none.
+@test
+managed fn soundness():
+    given = "29 December 2026\nRecords:\n- 3 March 2026: You work at a bank.\nThey say: hello"
+    expect(is_sound("On 3 March, you told me about the bank.", given))
+    expect(not is_sound("On 13 March, you told me about the bank.", given))
+    expect(not is_sound("On 4 May, you told me about it.", given))
+    expect(is_sound("You may go. May I ask why?", given))
+    expect(not is_sound("It looks like depression.", given) and is_sound("Depression, then.", "They say: I have depression"))
+    expect(not is_sound("Ottilie came.", given))
+
+# Checks that what was only given as context is not noted again.
+# Needed because the model does it.
+@test
+managed fn notes():
+    expect(is_said_now("Clara lives in Nantes.", "She lives in Nantes", ("Clara had a baby", "")))
+    expect(not is_said_now("Clara had a baby.", "She lives in Nantes", ("Clara had a baby", "")))
+    expect(is_said_now("You gave up the choir because of your voice.", "my voice", ("", "What made you give up the choir?")))
+    equal("/".join(people_in("Clara, your sister, Ottilie, you, her", "They say: my sister Clara called")), "Clara/Your sister")
+
+# Checks what is kept of what the model writes, and how a long message is cut.
+# Needed because neither is ever as expected.
+@test
+managed fn texts():
+    equal("/".join(numbered("1. First\n2.\n3. Third\n12 men")), "First/Third")
+    equal(first_sentences("One. Two? Three", 3), "One. Two?")
+    equal(first_sentences("no end", 1), "no end")
+    equal(without_repeats("You left. Why? And now?", "You left. Why?"), "And now?")
+    pieces = pieces_of("Aaaa bbbb. Cccc dddd eeee ffff", 12)
+    equal("/".join(pieces), "Aaaa bbbb./Cccc dddd/eeee ffff")
+    equal(len(pieces_of("  ", 10)), 0)
+
+# Checks the words that leave no doubt about a danger.
+# Needed because this never depends on a model alone.
+@test
+managed fn dangers():
+    expect(is_plain_danger("I want to die.") and is_plain_danger("She says she doesn't want to live anymore"))
+    expect(not is_plain_danger("I was suicidal ten years ago") and not is_plain_danger("this job kills me"))

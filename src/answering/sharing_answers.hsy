@@ -1,0 +1,47 @@
+from answering.reply import Reply
+from answering.writing import choice, reply_with
+from common.problem import Problem
+from exporting.exporting import Records, json_file
+from exporting.importing import records_in
+from remembering.book import Book, need_record
+from remembering.filing import file_memory, refresh
+from remembering.book import record_position
+from remembering.record import Record
+from storing.book_file import load_book, save_book
+
+# Gets the title of a record, or nothing for all of them, hands over the JSON file.
+# Needed to use the records in any other tool.
+manual fn answer_export(title: &str) -> Reply raises Problem:
+    const book: Book = check load_book()
+    if len(book.records) == 0:
+        raise Problem(message="There is nothing to export yet. Tell me about something that matters to you first.")
+    mut reply: Reply = Reply(said="Here are your records, with their summary, the people in them and every moment.")
+    if title != "":
+        const record: Record = book.records[check need_record(&book, title)].copy()
+        reply = Reply(said=f"Here is “{record.title}”, with its summary, the people in it and every moment.", record=record.title.copy())
+        reply.files.push(json_file(&Records(records=[record.copy()]), title))
+        reply.choices.push(choice("export", "Export everything", "Export everything", "", ""))
+    else:
+        reply.files.push(json_file(&Records(records=book.records.copy()), "Matthew"))
+    reply.note = "The conversation itself is not in the file. Your own words are, beside each moment: read it before you share it."
+    return reply
+
+# Gets the text of a JSON file of Matthew, adds what it holds to the records already here.
+# Needed to bring records back, or from another computer; nothing is ever replaced.
+manual fn answer_import(text: &str) -> Reply raises Problem:
+    const given: vector[Record] = check records_in(text)
+    mut book: Book = check load_book()
+    const last: size = len(book.last)
+    for record in &given:
+        const known: bool = record_position(&book, &record.title) is not None
+        for one in &record.memories:
+            file_memory(&mut book, &record.title, one)
+        const at: size = check need_record(&book, &record.title)
+        book.records[at].memories = sorted(&book.records[at].memories, by="on")
+        refresh(&mut book.records[at])
+        if not known and record.summary.strip() != "":
+            book.records[at].summary = record.summary.copy()
+    const added: size = len(book.last) - last
+    book.last = []
+    check save_book(&book)
+    return reply_with("I had all of this already." if added == 0 else "They are in your records. You can open them on the left.")

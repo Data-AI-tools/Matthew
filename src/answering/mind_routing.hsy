@@ -1,0 +1,62 @@
+from answering.ask import Ask
+from answering.helping import without_model
+from answering.looking_back import answer_deepen
+from answering.message_answer import answer_message
+from answering.noting_answers import answer_corrected, answer_note, answer_summarize
+from answering.option_answers import answer_choose
+from answering.reply import Reply
+from answering.routing import reply_to
+from answering.talking_answers import answer_share
+from answering.writing import reply_with
+from common.problem import Problem
+from thinking.brain import Brain
+from thinking.ending import is_agreement, is_refusal
+from thinking.mind import Mind
+from thinking.waking import wake
+
+# Gets what the page asks, tells if the model may be needed to answer it.
+# Needed so that everything else works while the model is busy.
+manual fn needs_mind(ask: &Ask) -> bool:
+    return f" {ask.action} " in " question confirm corrected share note summarize deepen choose_model "
+
+# Gets a request that needs the model, gives the answer, whatever happens.
+# Needed so that a problem is told like any other answer.
+manual fn reply_with_mind(ask: &Ask, mind: &mut Mind) -> Reply:
+    try:
+        if ask.action == "choose_model":
+            return check answer_choose(ask, mind)
+        if ask.action == "question":
+            return check answer_message(ask, mind)
+        if ask.action == "confirm" or ask.action == "corrected":
+            return check answer_following(ask, mind)
+        if not check wake(mind) or mind.model is None:
+            return Reply(aside=True) if ask.action == "summarize" else without_model()
+        return check answer_action(ask, &mind.model)
+    except Problem as e:
+        return Reply(title=e.message.copy(), record=ask.record.copy())
+
+# Gets a click, or what Matthew goes on with, gives the answer.
+# Needed for everything that says plainly what it wants.
+priv manual fn answer_action(ask: &Ask, model: &Brain) -> Reply raises Problem:
+    if ask.action == "share":
+        return check answer_share(&ask.value, &ask.record, model)
+    if ask.action == "note":
+        return check answer_note(&ask.value, &ask.record, model)
+    if ask.action == "summarize":
+        return check answer_summarize(ask, model)
+    return check answer_deepen(&ask.record, model)
+
+# Gets what Matthew asked for and, after the first line, the words typed, does what they mean.
+# Needed because people type rather than click; what does not answer him is a new message.
+priv manual fn answer_following(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
+    const lines: vector[str] = ask.value.split("\n")
+    const words: str = "\n".join(&lines[1:]).strip()
+    if is_refusal(&words):
+        return reply_with("Then nothing changes.")
+    if ask.action == "confirm" and is_agreement(&words):
+        return reply_to(&Ask(action=lines[0].copy(), record=ask.record.copy(), memory=ask.memory.copy(), value=""))
+    if ask.action == "confirm":
+        return check answer_message(&Ask(action="question", record=ask.record.copy(), memory="", value=words), mind)
+    if not check wake(mind) or mind.model is None:
+        return without_model()
+    return check answer_corrected(&ask.record, &ask.memory, &words, &mind.model)

@@ -1,0 +1,43 @@
+from common.problem import Problem
+from remembering.place import Place
+from remembering.record import Record
+
+# What was said in one turn of the conversation: the day, the person's words and Matthew's, and whether a life
+# seemed to be in danger.
+manual struct Turn:
+    on: str
+    they: str
+    you: str
+    alarm: bool = False
+
+# Everything Matthew remembers: the records, the conversation, and what he noted last, to correct it easily.
+manual struct Book:
+    records: vector[Record] = []
+    talk: vector[Turn] = []
+    last: vector[Place] = []
+
+# Gets a book and a title, gives where the record with this title is.
+# Needed because a record is found by its title, however it is typed.
+manual fn record_position(book: &Book, title: &str) -> Optional[size]:
+    const wanted: str = title.strip().lower()
+    for i in range(len(book.records)):
+        if book.records[i].title.lower() == wanted:
+            return i
+    return None
+
+# Gets a book and a title, gives where the record is, or says that there is none.
+# Needed because a record may have been deleted in another tab.
+manual fn need_record(book: &Book, title: &str) -> size raises Problem:
+    const at: Optional[size] = record_position(book, title)
+    if at is None:
+        raise Problem(message=f"I have no record called “{title}”.")
+    return at
+
+# Gets a book, the title of a record and a memory, gives where it is in this record, or says that it is gone.
+# Needed because a memory is found by its words: its place changes.
+manual fn need_memory(book: &Book, title: &str, memory: &str) -> (size, size) raises Problem:
+    const at: size = check need_record(book, title)
+    for i in range(len(book.records[at].memories)):
+        if book.records[at].memories[i].memory == memory:
+            return (at, i)
+    raise Problem(message="This is no longer in my records.")

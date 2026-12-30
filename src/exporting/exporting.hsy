@@ -1,0 +1,21 @@
+import json
+from exporting.handed_file import HandedFile
+from remembering.record import Record
+
+# What a file of Matthew holds.
+manual struct Records:
+    records: vector[Record]
+
+# Gets records and a name, gives the JSON file that describes them.
+# Needed to use them in any other tool.
+manual fn json_file(records: &Records, name: &str) -> HandedFile:
+    return HandedFile(name=f"{file_name(name)}.json", text=json.to_text(records, indent=2) + "\n")
+
+# Gets a title, gives a name that every system accepts for a file.
+# Needed because a title can hold any character.
+priv manual fn file_name(name: &str) -> str:
+    mut kept: str = name.lower()
+    for mark in ["/", "\\", ":", "*", "?", "\"", "<", ">", "|", ".", "'", "’", "“", "”", ",", "\t"]:
+        kept = kept.replace(&mark, " ")
+    kept = "-".join(&kept.split())
+    return kept if kept != "" else "record"
